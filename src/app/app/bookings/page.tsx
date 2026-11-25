@@ -105,9 +105,8 @@ export default async function AppBookingsPage({
           </Link>
         </div>
 
-        <div
+        <nav
           className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="tablist"
           aria-label="Filter bookings"
         >
           {TABS.map((tab) => {
@@ -117,8 +116,7 @@ export default async function AppBookingsPage({
               <Link
                 key={tab.value}
                 href={tab.value === "all" ? "/app/bookings" : `/app/bookings?status=${tab.value}`}
-                role="tab"
-                aria-selected={active}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8rem] font-medium transition-colors",
                   active
@@ -135,7 +133,7 @@ export default async function AppBookingsPage({
               </Link>
             );
           })}
-        </div>
+        </nav>
       </header>
 
       <div className="px-5 pt-3">
