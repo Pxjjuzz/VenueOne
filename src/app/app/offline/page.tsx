@@ -6,20 +6,20 @@ export const metadata: Metadata = { title: "Offline" };
 
 export default function OfflinePage() {
   return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center px-6 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-surface-secondary text-muted">
-        <WifiOff className="h-5 w-5" aria-hidden="true" />
+    <div className="flex min-h-[75dvh] flex-col items-center justify-center px-6 text-center">
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-surface text-muted shadow-[var(--shadow-sm)]">
+        <WifiOff className="h-6 w-6" aria-hidden="true" />
       </span>
-      <h1 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-foreground">
+      <h1 className="mt-5 text-[1.4rem] font-semibold leading-tight tracking-[-0.03em] text-foreground">
         You are offline
       </h1>
-      <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">
+      <p className="mt-2 max-w-xs text-[0.85rem] leading-relaxed text-muted">
         Venue availability is checked live, so bookings need a connection. Reconnect and
         try again.
       </p>
       <Link
         href="/app"
-        className="mt-6 inline-flex h-11 items-center rounded-[var(--radius-sm)] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+        className="mt-6 inline-flex h-12 items-center rounded-full bg-primary px-6 text-sm font-semibold text-white transition-transform active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
       >
         Try again
       </Link>
