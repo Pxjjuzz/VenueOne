@@ -13,6 +13,20 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#f3f4f1",
     theme_color: "#f3f4f1",
     categories: ["events", "lifestyle", "travel"],
+    shortcuts: [
+      {
+        name: "My bookings",
+        short_name: "Bookings",
+        url: "/app/bookings",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Account",
+        short_name: "Account",
+        url: "/app/account",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+    ],
     icons: [
       {
         src: "/icons/icon-192.png",
