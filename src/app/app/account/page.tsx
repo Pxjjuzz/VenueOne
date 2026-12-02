@@ -6,7 +6,9 @@ import {
   CalendarCheck,
   ChevronRight,
   FileText,
+  Lock,
   LogOut,
+  ScrollText,
   ShieldCheck,
   UserRound,
   Wifi,
@@ -196,6 +198,18 @@ export default async function AppAccountPage() {
             icon={FileText}
             label="Refund and cancellation policy"
             hint="How refunds are calculated"
+          />
+          <AccountRow
+            href="/privacy"
+            icon={Lock}
+            label="Privacy policy"
+            hint="How your data is collected and used"
+          />
+          <AccountRow
+            href="/terms"
+            icon={ScrollText}
+            label="Terms and conditions"
+            hint="The rules for using VenueOne"
           />
         </nav>
 
