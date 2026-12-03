@@ -1,6 +1,6 @@
 import { loadMonthAvailability } from "@/lib/booking/availability";
 import { isVenueSlug, parseMonthQuery } from "@/lib/api/catalog-params";
-import { apiError, apiJson, PUBLIC_API_VERSION } from "@/lib/api/response";
+import { apiError, apiJson, PUBLIC_API_VERSION, rateLimitError } from "@/lib/api/response";
 import { dbQuery } from "@/lib/db";
 import { limitByIp } from "@/lib/rate-limit";
 import type { VenueCategory } from "@/lib/types";
@@ -20,9 +20,7 @@ export async function GET(
   if (!month.ok) return apiError(400, "invalid_month", month.message);
 
   const rate = await limitByIp("api-v1-availability", 120, 60);
-  if (!rate.ok) {
-    return apiError(429, "rate_limited", "Too many requests. Try again shortly.");
-  }
+  if (!rate.ok) return rateLimitError(rate);
 
   const venues = await dbQuery<{ id: string; category: VenueCategory }>(
     "select id, category from venues where slug = $1 and status = 'approved'",

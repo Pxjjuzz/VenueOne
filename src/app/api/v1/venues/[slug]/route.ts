@@ -1,5 +1,5 @@
 import { isVenueSlug } from "@/lib/api/catalog-params";
-import { apiError, apiJson, PUBLIC_API_VERSION } from "@/lib/api/response";
+import { apiError, apiJson, PUBLIC_API_VERSION, rateLimitError } from "@/lib/api/response";
 import { serializeVenueDetail } from "@/lib/api/venue-contract";
 import { getPublishedVenueModel } from "@/lib/models/queries";
 import { modelPublicUrl } from "@/lib/models/storage";
@@ -18,9 +18,7 @@ export async function GET(
   if (!isVenueSlug(slug)) return apiError(400, "invalid_slug", "Use a venue slug.");
 
   const rate = await limitByIp("api-v1-venue", 240, 60);
-  if (!rate.ok) {
-    return apiError(429, "rate_limited", "Too many requests. Try again shortly.");
-  }
+  if (!rate.ok) return rateLimitError(rate);
 
   const bundle = await getPublicVenueBySlug(slug);
   if (!bundle) return apiError(404, "venue_not_found", "Venue not found.");

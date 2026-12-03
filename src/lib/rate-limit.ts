@@ -19,7 +19,7 @@ export async function consumeRateLimit(input: {
   key: string;
   limit: number;
   windowSeconds: number;
-}): Promise<{ ok: boolean; retryAfterSeconds: number }> {
+}): Promise<{ ok: boolean; retryAfterSeconds: number; degraded: boolean }> {
   try {
     const rows = await dbQuery<{ count: number }>(
       `insert into rate_limits (key, window_start, count)
@@ -37,11 +37,13 @@ export async function consumeRateLimit(input: {
     return {
       ok: count <= input.limit,
       retryAfterSeconds: input.windowSeconds,
+      degraded: false,
     };
   } catch (error) {
     console.error("Rate limit check failed", error);
     // Fail closed for sensitive endpoints if the limiter itself is unavailable.
-    return { ok: false, retryAfterSeconds: 60 };
+    // Callers report this as an outage: a 429 would blame the client.
+    return { ok: false, retryAfterSeconds: 60, degraded: true };
   }
 }
 

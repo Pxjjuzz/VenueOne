@@ -24,7 +24,14 @@ export async function GET(
 
   const rate = await limitByIp("availability", 120, 60);
   if (!rate.ok) {
-    return Response.json({ error: "Too many requests. Try again shortly." }, { status: 429 });
+    return Response.json(
+      {
+        error: rate.degraded
+          ? "Availability is temporarily unavailable. Try again shortly."
+          : "Too many requests. Try again shortly.",
+      },
+      { status: rate.degraded ? 503 : 429 },
+    );
   }
 
   const venues = await dbQuery<{ id: string; category: VenueCategory }>(

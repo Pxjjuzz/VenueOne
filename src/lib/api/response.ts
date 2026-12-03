@@ -28,3 +28,16 @@ export function apiError(status: number, code: string, message: string): Respons
     cache: "no-store",
   });
 }
+
+// The limiter fails closed when its own store is unreachable. That is an outage,
+// not the caller being noisy, so it must not surface as 429.
+export function rateLimitError(rate: { degraded: boolean }): Response {
+  if (rate.degraded) {
+    return apiError(
+      503,
+      "service_unavailable",
+      "The venue service is temporarily unavailable. Try again shortly.",
+    );
+  }
+  return apiError(429, "rate_limited", "Too many requests. Try again shortly.");
+}

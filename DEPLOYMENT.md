@@ -311,3 +311,28 @@ Run these against the deployed URL, signed in as the right role.
   production.
 - Legal pages ship as editable drafts and require review by a qualified professional
   before launch.
+
+---
+
+## 8. When the app opens to an empty screen
+
+The Android app is a Trusted Web Activity, so it renders the live site. If the site
+cannot reach Postgres, every screen that reads venues fails and the app looks broken
+even though the installed package is fine.
+
+Check in this order:
+
+1. Open `https://<host>/api/health`. `200` with `"database":"reachable"` means the
+   database is up. `503` means the connection string or the project itself is dead.
+2. Open the Supabase dashboard. A free project pauses after a week without traffic.
+   Restore it and the connection string starts working again within a minute.
+3. If the project was deleted, create a new one, copy the pooled connection string
+   into `DATABASE_URL`, run `npm run db:migrate`, recreate the `venue-photos` bucket
+   (`supabase/storage.sql`), and re-import the venue and its photographs.
+4. Update `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   and `SUPABASE_SERVICE_ROLE_KEY` in Vercel, then redeploy. `NEXT_PUBLIC_*` values are
+   baked into the client bundle, so a redeploy is required.
+5. Run `npm run dev` locally against the same values before trusting the deploy.
+
+A database outage now shows "This screen did not load" with a reference code instead
+of a blank page, and `/api/v1/*` returns `503 service_unavailable` rather than `429`.

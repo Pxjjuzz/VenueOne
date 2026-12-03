@@ -1,5 +1,5 @@
 import { parseVenueListQuery } from "@/lib/api/catalog-params";
-import { apiError, apiJson, PUBLIC_API_VERSION } from "@/lib/api/response";
+import { apiError, apiJson, PUBLIC_API_VERSION, rateLimitError } from "@/lib/api/response";
 import { serializeVenueSummary } from "@/lib/api/venue-contract";
 import { limitByIp } from "@/lib/rate-limit";
 import { photoPublicUrl } from "@/lib/storage";
@@ -14,9 +14,7 @@ export async function GET(request: Request) {
   if (!parsed.ok) return apiError(400, "invalid_query", parsed.message);
 
   const rate = await limitByIp("api-v1-venues", 120, 60);
-  if (!rate.ok) {
-    return apiError(429, "rate_limited", "Too many requests. Try again shortly.");
-  }
+  if (!rate.ok) return rateLimitError(rate);
 
   const query = parsed.value;
   const result = await listPublicVenues({
