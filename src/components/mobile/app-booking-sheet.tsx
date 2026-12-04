@@ -48,6 +48,9 @@ type Props = {
   initialHours?: number;
   signedIn: boolean;
   fromPrice: number | null;
+  // False when no approved amount exists for any slot. The bar then stays a
+  // notice instead of opening a calendar that cannot reach payment.
+  hasApprovedPrice: boolean;
 };
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -85,6 +88,7 @@ export function AppBookingBar({
   initialHours,
   signedIn,
   fromPrice,
+  hasApprovedPrice,
 }: Props) {
   const validSlot =
     initialSlotType && HALL_SLOTS.includes(initialSlotType as (typeof HALL_SLOTS)[number]);
@@ -92,7 +96,7 @@ export function AppBookingBar({
     initialDate && (validSlot || (initialSlotType === "hourly" && initialStartTime)),
   );
 
-  const [open, setOpen] = useState(Boolean(initialDate));
+  const [open, setOpen] = useState(hasApprovedPrice && Boolean(initialDate));
   const [step, setStep] = useState<1 | 2 | 3>(startsAtStep3 ? 3 : initialDate ? 2 : 1);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -294,19 +298,39 @@ export function AppBookingBar({
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-muted">
-              {fromPrice != null ? (category === "hall" ? "Half day from" : "Per hour") : "Pricing"}
+              {hasApprovedPrice && fromPrice != null
+                ? category === "hall"
+                  ? "Half day from"
+                  : "Per hour"
+                : "Pricing"}
             </p>
-            <p className="truncate text-[1.15rem] font-semibold leading-tight text-foreground tabular">
-              {fromPrice != null ? formatMoney(fromPrice) : "On request"}
+            <p
+              className={
+                hasApprovedPrice
+                  ? "truncate text-[1.15rem] font-semibold leading-tight text-foreground tabular"
+                  : "text-[0.92rem] font-semibold leading-snug text-foreground"
+              }
+            >
+              {!hasApprovedPrice
+                ? "Pricing to be announced"
+                : fromPrice != null
+                  ? formatMoney(fromPrice)
+                  : "On request"}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="h-12 shrink-0 rounded-full bg-primary px-6 text-[0.9rem] font-semibold text-white shadow-[var(--shadow-md)] transition-transform active:scale-[0.98]"
-          >
-            Check dates
-          </button>
+          {hasApprovedPrice ? (
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="h-12 shrink-0 rounded-full bg-primary px-6 text-[0.9rem] font-semibold text-white shadow-[var(--shadow-md)] transition-transform active:scale-[0.98]"
+            >
+              Check dates
+            </button>
+          ) : (
+            <span className="inline-flex h-12 shrink-0 items-center rounded-full bg-surface-secondary px-5 text-[0.8rem] font-semibold text-muted">
+              Not open yet
+            </span>
+          )}
         </div>
       </div>
 

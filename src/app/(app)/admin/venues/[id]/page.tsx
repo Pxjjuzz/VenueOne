@@ -18,6 +18,7 @@ import {
 import { requireAdmin } from "@/lib/auth/session";
 import { getVenueForAdmin, listVenueBlocks } from "@/lib/venues/queries";
 import { venueSubmissionIssues } from "@/lib/validation";
+import { parseVenueAttributes } from "@/lib/venue-catalog";
 import { PageHeader } from "@/components/ui/page-header";
 import { InfoRow, Panel } from "@/components/ui/stat-card";
 import { Badge, StatusBadge } from "@/components/ui/badge";
@@ -80,6 +81,7 @@ export default async function AdminVenueReviewPage({
   const venueModel = await getVenueModelForAdmin(bundle.venue.id);
   const { venue, photos, pricing, hours, amenities, statusHistory } = bundle;
   const attributes = venue.attributes as Record<string, unknown>;
+  const profile = parseVenueAttributes(venue.category, venue.attributes);
 
   const proposedBySlot: Record<string, number | null | undefined> = {};
   for (const row of pricing) {
@@ -122,6 +124,48 @@ export default async function AdminVenueReviewPage({
     }
     if (attributes.seatingCapacity != null) {
       detailRows.push({ label: "Seating capacity", value: String(attributes.seatingCapacity) });
+    }
+    if (profile.kind === "hall") {
+      if (profile.kannadaName) detailRows.push({ label: "Kannada name", value: profile.kannadaName });
+      if (profile.venueType) detailRows.push({ label: "Venue type", value: profile.venueType });
+      if (profile.locality) detailRows.push({ label: "Locality", value: profile.locality });
+      if (profile.district) detailRows.push({ label: "District", value: profile.district });
+      if (profile.floatingCapacity != null) {
+        detailRows.push({ label: "Floating capacity", value: String(profile.floatingCapacity) });
+      }
+      if (profile.parkingSpaces != null) {
+        detailRows.push({ label: "Parking spaces", value: String(profile.parkingSpaces) });
+      }
+      if (profile.mapsUrl) detailRows.push({ label: "Map link", value: profile.mapsUrl });
+      if (profile.eventCategories.length) {
+        detailRows.push({ label: "Ideal for", value: profile.eventCategories.join(", ") });
+      }
+      if (profile.highlights.length) {
+        detailRows.push({ label: "Highlights", value: profile.highlights.join(" · ") });
+      }
+      if (profile.catering.length) {
+        detailRows.push({
+          label: "Catering",
+          value: profile.catering.map((line) => `${line.label}: ${line.value}`).join(" · "),
+        });
+      }
+      if (profile.policies.length) {
+        detailRows.push({
+          label: "Venue rules",
+          value: profile.policies.map((line) => `${line.label}: ${line.value}`).join(" · "),
+        });
+      }
+      if (profile.externalRating) {
+        detailRows.push({
+          label: "External rating",
+          value: `${profile.externalRating.value} / 5 from ${profile.externalRating.count} ratings · ${
+            profile.externalRating.source || "public directory"
+          }${profile.externalRating.verified ? "" : " (unverified)"}`,
+        });
+      }
+      if (profile.provisional) {
+        detailRows.push({ label: "Listing status", value: "Provisional, pending venue verification" });
+      }
     }
   } else {
     if (attrString(attributes.groundType)) {

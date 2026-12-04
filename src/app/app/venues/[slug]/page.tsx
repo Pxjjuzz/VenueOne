@@ -34,9 +34,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const bundle = await getPublicVenueBySlug(slug);
   if (!bundle) return { title: "Venue not found" };
+  const attributes = parseVenueAttributes(bundle.venue.category, bundle.venue.attributes);
+  const seoTitle = attributes.kind === "hall" ? attributes.seoTitle : "";
+  const seoDescription = attributes.kind === "hall" ? attributes.seoDescription : "";
   return {
-    title: bundle.venue.name,
-    description: bundle.venue.description.slice(0, 180),
+    title: seoTitle ? { absolute: seoTitle } : bundle.venue.name,
+    description: seoDescription || bundle.venue.description.slice(0, 180),
   };
 }
 
@@ -103,11 +106,15 @@ export default async function AppVenuePage({
 
   const priceMap = new Map(pricing.map((row) => [row.slot, row.amount_paise]));
   const fromPrice = priceMap.get(venue.category === "hall" ? "half_day" : "hour") ?? null;
+  const hasApprovedPrice = pricing.some((row) => row.amount_paise != null);
   const cityLine = [venue.city, venue.state].filter(Boolean).join(", ");
   const mapQuery = [venue.name, venue.address_line, venue.city, venue.state, venue.pincode]
     .filter(Boolean)
     .join(", ");
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+  const savedMapsUrl = attributes.kind === "hall" ? attributes.mapsUrl : "";
+  const mapsHref = /^https:\/\//i.test(savedMapsUrl)
+    ? savedMapsUrl
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
 
   const galleryPhotos = photos.map((photo) => ({
     id: photo.id,
@@ -163,9 +170,12 @@ export default async function AppVenuePage({
 
   const todayWeekday = weekdayOf(todayIstDateKey());
   const todayHours = hours.find((row) => row.weekday === todayWeekday);
-  const todayLabel = !todayHours || todayHours.is_closed
-    ? "Closed today"
-    : `Open today · ${todayHours.opens_at} – ${todayHours.closes_at}`;
+  const todayLabel =
+    hours.length === 0
+      ? "Opening hours not published"
+      : !todayHours || todayHours.is_closed
+        ? "Closed today"
+        : `Open today · ${todayHours.opens_at} – ${todayHours.closes_at}`;
 
   return (
     <div className="pb-32">
@@ -195,6 +205,11 @@ export default async function AppVenuePage({
         <h1 className="mt-1.5 text-[1.65rem] font-semibold leading-[1.08] tracking-[-0.04em] text-foreground">
           {venue.name}
         </h1>
+        {attributes.kind === "hall" && attributes.kannadaName ? (
+          <p lang="kn" className="mt-1 text-[0.84rem] text-muted">
+            {attributes.kannadaName}
+          </p>
+        ) : null}
         <div className="mt-2 flex items-start justify-between gap-3">
           <p className="flex min-w-0 items-start gap-1.5 text-[0.86rem] leading-relaxed text-muted">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -226,6 +241,16 @@ export default async function AppVenuePage({
           ))}
         </div>
 
+        {attributes.kind === "hall" && attributes.provisional ? (
+          <div className="mt-4 flex items-start gap-2 rounded-[var(--radius-sm)] bg-surface-secondary/70 px-3.5 py-3">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <p className="text-[0.74rem] leading-relaxed text-muted">
+              Compiled from public venue information. Facilities, policies and pricing
+              are being confirmed with the venue before online bookings open.
+            </p>
+          </div>
+        ) : null}
+
         {venue.description ? (
           <section className="mt-7" aria-labelledby="about-heading">
             <h2 id="about-heading" className="text-[0.95rem] font-semibold text-foreground">
@@ -239,6 +264,40 @@ export default async function AppVenuePage({
                   <p key={index}>{paragraph}</p>
                 ))}
             </div>
+          </section>
+        ) : null}
+
+        {attributes.kind === "hall" && attributes.highlights.length > 0 ? (
+          <section className="mt-7" aria-labelledby="highlights-heading">
+            <h2 id="highlights-heading" className="text-[0.95rem] font-semibold text-foreground">
+              Highlights
+            </h2>
+            <ul className="mt-2 space-y-1.5">
+              {attributes.highlights.map((highlight) => (
+                <li key={highlight} className="flex items-start gap-2 text-[0.86rem] leading-relaxed text-muted-strong">
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  {highlight}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {attributes.kind === "hall" && attributes.eventCategories.length > 0 ? (
+          <section className="mt-7" aria-labelledby="occasions-heading">
+            <h2 id="occasions-heading" className="text-[0.95rem] font-semibold text-foreground">
+              Ideal for
+            </h2>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {attributes.eventCategories.map((occasion) => (
+                <li
+                  key={occasion}
+                  className="rounded-full bg-surface px-3 py-1.5 text-[0.74rem] font-medium text-foreground-soft shadow-[var(--shadow-sm)]"
+                >
+                  {occasion}
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
 
@@ -265,6 +324,25 @@ export default async function AppVenuePage({
           )}
         </section>
 
+        {attributes.kind === "hall" && attributes.catering.length > 0 ? (
+          <section className="mt-7" aria-labelledby="catering-heading">
+            <h2 id="catering-heading" className="text-[0.95rem] font-semibold text-foreground">
+              Catering
+            </h2>
+            <dl className="mt-2 overflow-hidden rounded-[var(--radius-md)] bg-surface px-4 shadow-[var(--shadow-sm)]">
+              {attributes.catering.map((line, index) => (
+                <div
+                  key={`${line.label}-${index}`}
+                  className="flex items-baseline justify-between gap-4 border-b border-border py-2.5 last:border-0"
+                >
+                  <dt className="text-[0.82rem] text-muted">{line.label}</dt>
+                  <dd className="text-right text-[0.82rem] font-medium text-foreground-soft">{line.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
+
         <section className="mt-7" aria-labelledby="pricing-heading">
           <h2 id="pricing-heading" className="text-[0.95rem] font-semibold text-foreground">
             Pricing
@@ -281,7 +359,7 @@ export default async function AppVenuePage({
                 </div>
                 <p className="shrink-0 text-[0.92rem] font-semibold text-foreground tabular">
                   {priceMap.get(row.slot) == null ? (
-                    <span className="text-[0.72rem] font-medium text-warning">Pending</span>
+                    <span className="text-[0.72rem] font-medium text-warning">Pricing to be announced</span>
                   ) : (
                     formatMoney(priceMap.get(row.slot))
                   )}
@@ -290,8 +368,9 @@ export default async function AppVenuePage({
             ))}
           </div>
           <p className="mt-2 text-[0.68rem] leading-relaxed text-muted">
-            Prices are set by the venue and approved by VenueOne. Any platform fee or tax
-            is added to the total before payment.
+            {hasApprovedPrice
+              ? "Prices are set by the venue and approved by VenueOne. Any platform fee or tax is added to the total before payment."
+              : "Online booking and payment stay closed until the venue publishes its rates and VenueOne approves them."}
           </p>
         </section>
 
@@ -389,6 +468,61 @@ export default async function AppVenuePage({
           </details>
         </section>
 
+        {attributes.kind === "hall" && attributes.policies.length > 0 ? (
+          <section className="mt-7" aria-labelledby="rules-heading">
+            <h2 id="rules-heading" className="text-[0.95rem] font-semibold text-foreground">
+              Venue rules
+            </h2>
+            <dl className="mt-2 overflow-hidden rounded-[var(--radius-md)] bg-surface px-4 shadow-[var(--shadow-sm)]">
+              {attributes.policies.map((line, index) => (
+                <div
+                  key={`${line.label}-${index}`}
+                  className="flex items-start justify-between gap-4 border-b border-border py-2.5 last:border-0"
+                >
+                  <dt className="text-[0.8rem] text-muted">{line.label}</dt>
+                  <dd className="text-right text-[0.8rem] font-medium text-foreground-soft">{line.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-[0.68rem] leading-relaxed text-muted">
+              Rules marked as pending or reported are not confirmed by the venue yet.
+            </p>
+          </section>
+        ) : null}
+
+        {attributes.kind === "hall" && attributes.externalRating ? (
+          <section className="mt-7" aria-labelledby="ratings-heading">
+            <h2 id="ratings-heading" className="text-[0.95rem] font-semibold text-foreground">
+              Ratings
+            </h2>
+            <div className="mt-2 rounded-[var(--radius-md)] bg-surface px-4 py-3.5 shadow-[var(--shadow-sm)]">
+              <div className="flex items-baseline gap-2">
+                <p className="text-[1.35rem] font-semibold leading-none text-foreground tabular">
+                  {attributes.externalRating.value.toFixed(1)}
+                </p>
+                <p className="text-[0.74rem] text-muted">
+                  out of 5 · {formatNumber(attributes.externalRating.count)} ratings
+                </p>
+              </div>
+              <p className="mt-1.5 text-[0.7rem] leading-relaxed text-muted">
+                External rating from {attributes.externalRating.source || "a public directory"}.
+                It is not a VenueOne review
+                {attributes.externalRating.verified ? "." : " and has not been independently verified."}
+              </p>
+              {attributes.externalRating.breakdown.length > 0 ? (
+                <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border pt-2.5">
+                  {attributes.externalRating.breakdown.map((line, index) => (
+                    <div key={`${line.label}-${index}`} className="flex items-baseline justify-between gap-2">
+                      <dt className="text-[0.7rem] text-muted">{line.label}</dt>
+                      <dd className="text-[0.7rem] font-medium text-foreground-soft">{line.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
         <div className="mt-6 flex items-start gap-2.5 rounded-[var(--radius-md)] bg-surface px-4 py-3.5 shadow-[var(--shadow-sm)]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="text-[0.74rem] leading-relaxed text-muted">
@@ -431,6 +565,7 @@ export default async function AppVenuePage({
         initialHours={initialHours}
         signedIn={Boolean(user)}
         fromPrice={fromPrice}
+        hasApprovedPrice={hasApprovedPrice}
       />
     </div>
   );
