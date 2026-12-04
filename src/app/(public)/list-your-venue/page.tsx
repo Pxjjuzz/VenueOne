@@ -59,12 +59,12 @@ export default async function ListYourVenuePage() {
   const rejected = user?.ownerStatus === "rejected" || request?.status === "rejected";
 
   return (
-    <div className="container-page py-10 sm:py-14">
+    <div className="partner-layout container-page py-10 sm:py-14">
       <div className="grid gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:items-start">
         <div>
           <p className="eyebrow">Venue owners</p>
           <h1 className="display-2 mt-3 max-w-xl">
-            Bring a hall or ground into the directory.
+            Open your doors to the next occasion.
           </h1>
           <p className="measure mt-5 text-[0.9375rem] leading-[1.8] text-muted-strong">
             Owner access and venue publication are two independent approvals. You

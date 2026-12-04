@@ -264,8 +264,8 @@ export function BookingWidget({
   })();
 
   return (
-    <div className="surface-card overflow-hidden border-border-strong">
-      <div className="border-b border-border bg-surface-raised px-4 py-4 sm:px-5">
+    <div className="booking-widget surface-card overflow-hidden border-border-strong">
+      <div className="booking-widget-heading border-b border-border bg-primary-soft px-4 py-5 sm:px-5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-muted">

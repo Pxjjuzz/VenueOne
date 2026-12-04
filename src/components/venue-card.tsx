@@ -44,8 +44,8 @@ export function VenueCard({ venue, priority = false }: { venue: VenueWithOwner; 
       : "Pricing pending";
 
   return (
-    <article className="group overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface transition-[box-shadow,border-color] duration-300 hover:border-border-strong hover:shadow-[var(--shadow-md)]">
-      <Link href={`/venues/${venue.slug}`} className="block focus-visible:outline-none">
+    <article className="venue-card group transition-[box-shadow,border-color] duration-300">
+      <Link href={`/venues/${venue.slug}`} className="block">
         <div className="relative aspect-[4/3] overflow-hidden border-b border-border">
           {photo ? (
             <Image

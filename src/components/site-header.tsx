@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Bell,
   ChevronDown,
@@ -39,6 +40,7 @@ function initials(name: string | null, email: string): string {
 }
 
 export function SiteHeader({ user }: { user: HeaderUser | null }) {
+  const reduce = useReducedMotion();
   const pathname = usePathname();
   const [mobileOpenAt, setMobileOpenAt] = useState<string | null>(null);
   const [accountOpenAt, setAccountOpenAt] = useState<string | null>(null);
@@ -70,11 +72,11 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
     user?.role === "admin" ? "/admin" : user?.role === "owner" && user.ownerStatus === "approved" ? "/owner" : "/dashboard";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/88 backdrop-blur-md">
+    <header className="site-header liquid-panel" data-home={pathname === "/"}>
       <div className="container-page flex h-[var(--header-height)] items-center justify-between gap-4">
         <BrandMark />
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+        <nav className="header-secondary" aria-label="Primary">
           {navigation.public.map((item) => (
             <Link
               key={item.href}
@@ -96,6 +98,7 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link href="/list-your-venue" className="header-host-link">List your venue</Link>
           {user ? (
             <>
               <Link
@@ -175,19 +178,21 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
 
           <button
             type="button"
-            className="grid h-10 w-10 place-items-center rounded-[var(--radius-sm)] text-foreground hover:bg-surface-secondary lg:hidden"
+            className="header-menu-trigger flex h-11 items-center justify-center gap-2 rounded-full px-4 text-sm"
             onClick={() => setMobileOpenAt(mobileOpen ? null : pathname)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
           >
             {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+            <span>Menu</span>
           </button>
         </div>
       </div>
 
+      <AnimatePresence>
       {mobileOpen ? (
-        <div id="mobile-navigation" className="border-t border-border bg-background lg:hidden">
+        <motion.div id="mobile-navigation" className="glass-menu" initial={reduce ? false : { opacity: 0, y: -16, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: .98 }} transition={{ type: "spring", stiffness: 240, damping: 25 }}>
           <nav className="container-page flex flex-col py-3" aria-label="Mobile primary">
             {navigation.public.map((item) => (
               <Link
@@ -220,8 +225,9 @@ export function SiteHeader({ user }: { user: HeaderUser | null }) {
               )}
             </div>
           </nav>
-        </div>
+        </motion.div>
       ) : null}
+      </AnimatePresence>
     </header>
   );
 }

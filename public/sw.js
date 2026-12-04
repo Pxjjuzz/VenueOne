@@ -1,4 +1,4 @@
-const SHELL = "venueone-shell-v2";
+const SHELL = "venueone-shell-v4-liquid";
 const OFFLINE_URL = "/app/offline";
 
 self.addEventListener("install", (event) => {

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { GoogleSignInForm } from "@/components/auth/sign-in-form";
 import { BrandMark } from "@/components/brand-mark";
+import { Pavilion } from "@/components/pavilion";
 import { getSessionUser } from "@/lib/auth/session";
 import { dashboardHome, safeNextPath } from "@/lib/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
@@ -28,11 +29,12 @@ export default async function SignInPage({
   const googleEnabled = isSupabaseConfigured();
 
   return (
-    <div className="container-page flex min-h-[calc(100vh-var(--header-height)-120px)] items-center justify-center py-12 sm:py-16">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface p-7 shadow-lg sm:p-9">
+    <div className="auth-layout container-page">
+      <div className="auth-illustration"><p className="section-kicker">Your people. Your place.</p><p className="auth-message">You’re in<br />good company.</p><div className="auth-model-stage"><Pavilion compact /></div><p>Keep your bookings together.<br />Make room for what comes next.</p></div>
+      <div className="auth-form w-full p-6 sm:p-10">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to browsing
@@ -42,8 +44,8 @@ export default async function SignInPage({
           <div className="inline-block">
             <BrandMark />
           </div>
-          <h1 className="mt-5 font-display text-2xl font-bold tracking-tight text-foreground">
-            Sign in to VenueOne
+          <h1 className="mt-6 font-display text-4xl font-normal tracking-tight text-foreground">
+            Welcome to VenueOne.
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             Access your bookings, reservations, and venue management with your Google account.

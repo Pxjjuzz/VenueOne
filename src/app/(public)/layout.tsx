@@ -2,6 +2,7 @@ import { SiteHeader, type HeaderUser } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getSessionUser } from "@/lib/auth/session";
 import { unreadNotificationCount } from "@/lib/notifications";
+import { PageArrival } from "@/components/motion/page-arrival";
 
 export default async function PublicLayout({
   children,
@@ -24,13 +25,13 @@ export default async function PublicLayout({
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="venue-shell flex min-h-dvh flex-col">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
       <SiteHeader user={headerUser} />
       <main id="main-content" className="flex-1">
-        {children}
+        <PageArrival>{children}</PageArrival>
       </main>
       <SiteFooter />
     </div>

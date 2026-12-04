@@ -31,10 +31,10 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-3.5 text-[0.8125rem]",
+  sm: "min-h-11 px-4 text-[0.8125rem]",
   md: "h-11 px-5 text-sm",
-  lg: "h-12 px-6 text-[0.9375rem]",
-  icon: "h-10 w-10 p-0",
+  lg: "min-h-13 px-6 py-3 text-[0.9375rem]",
+  icon: "h-11 w-11 p-0",
 };
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

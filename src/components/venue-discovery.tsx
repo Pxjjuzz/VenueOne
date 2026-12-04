@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Building2, Filter, MapPin, Search, SlidersHorizontal, Trees, X } from "lucide-react";
 import { VenueCard } from "@/components/venue-card";
+import { Pavilion } from "@/components/pavilion";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/table";
@@ -57,7 +58,7 @@ const sortOptions: SelectOption[] = [
 const copy = {
   hall: {
     eyebrow: "Community halls",
-    title: "Rooms with room to gather.",
+    title: "Bring everyone together.",
     description:
       "Find a hall for a family function, a public meeting, a workshop or a celebration. Compare capacity, facilities and clear half-day or full-day pricing.",
     emptyTitle: "Your next gathering starts here.",
@@ -67,12 +68,12 @@ const copy = {
   },
   ground: {
     eyebrow: "Community grounds",
-    title: "Find your next playing field.",
+    title: "Make time for the outdoors.",
     description:
       "Discover open grounds and turfs for sport, practice and outdoor events. Filter by sport, surface and dimensions, then book by the hour.",
     emptyTitle: "Find your next playing field.",
     emptyDescription:
-      "We are preparing to bring community grounds onto the platform. No grounds are listed yet, and nothing here is invented.",
+      "New grounds will appear here as they become available. Check back soon, or invite a venue you know to join.",
     icon: Trees,
   },
 } as const;
@@ -112,14 +113,7 @@ export async function VenueDiscoveryPage({
 
   return (
     <div>
-      <section
-        className={
-          category === "hall"
-            ? "relative overflow-hidden border-b border-border bg-[#f1eee4]"
-            : "relative overflow-hidden border-b border-border bg-[#e9eed8]"
-        }
-      >
-        <div className="pointer-events-none absolute inset-0 grid-floor opacity-50" aria-hidden="true" />
+      <section className="discovery-header relative border-b border-border">
         <div className="container-page relative grid gap-8 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
           <div>
             <p className="eyebrow flex items-center gap-2">
@@ -137,35 +131,13 @@ export async function VenueDiscoveryPage({
                   ? "No approved venues yet"
                   : `${formatNumber(result.total)} approved ${result.total === 1 ? "venue" : "venues"}`}
               </span>
-              <span>Real photographs only</span>
+              <span>Find your next occasion</span>
               <span>{category === "hall" ? "Half-day or full-day" : "Hourly booking"}</span>
             </div>
           </div>
 
-          <div className="relative hidden h-52 lg:block" aria-hidden="true">
-            {category === "hall" ? (
-              <svg viewBox="0 0 420 220" className="h-full w-full" fill="none">
-                <path d="M54 196V92l116-60 116 60v104" stroke="#b9b6a9" strokeWidth="1.4" />
-                <path d="M118 196v-56a52 52 0 0 1 104 0v56" stroke="#244c3b" strokeWidth="2" />
-                <path d="M54 196h232" stroke="#244c3b" strokeWidth="2" strokeLinecap="round" />
-                <path d="M118 196v-56a52 52 0 0 1 104 0v56" fill="#c8d59b" opacity="0.3" />
-                <rect x="286" y="52" width="80" height="12" fill="#c8d59b" />
-                <rect x="286" y="78" width="56" height="6" fill="#b9b6a9" />
-                <rect x="286" y="94" width="68" height="6" fill="#b9b6a9" />
-                <path d="M54 196v16M286 196v16" stroke="#244c3b" strokeWidth="1.2" />
-                <path d="M54 206h232" stroke="#244c3b" strokeWidth="1" strokeDasharray="3 4" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 420 220" className="h-full w-full" fill="none">
-                <rect x="36" y="26" width="348" height="168" fill="#dbe4b8" stroke="#aab97b" />
-                <path d="M210 26v168" stroke="#ffffff" strokeWidth="2" opacity="0.9" />
-                <circle cx="210" cy="110" r="36" stroke="#ffffff" strokeWidth="2" opacity="0.9" />
-                <circle cx="210" cy="110" r="3" fill="#244c3b" />
-                <path d="M36 66h48v88H36M384 66h-48v88h48" stroke="#ffffff" strokeWidth="2" opacity="0.9" />
-                <path d="M36 26h348M36 194h348" stroke="#ffffff" strokeWidth="2" opacity="0.55" />
-                <path d="M36 208h348" stroke="#244c3b" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            )}
+          <div className="discovery-art hidden lg:block" aria-hidden="true">
+            {category === "hall" ? <Pavilion compact /> : <div className="field-art discovery-field"><div className="field-plane"><i /><b /><span /><em /></div></div>}
           </div>
         </div>
       </section>

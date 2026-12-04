@@ -18,7 +18,7 @@ export function MobileVenueCard({
   const price = venue.min_price_paise != null ? formatMoney(venue.min_price_paise) : null;
 
   return (
-    <article className="overflow-hidden rounded-[var(--radius-lg)] bg-surface shadow-[var(--shadow-md)] transition-transform duration-150 ease-out active:scale-[0.985]">
+    <article className="mobile-venue-card overflow-hidden bg-surface transition-transform duration-150 ease-out active:scale-[0.985]">
       <Link
         href={`/app/venues/${venue.slug}`}
         className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]"

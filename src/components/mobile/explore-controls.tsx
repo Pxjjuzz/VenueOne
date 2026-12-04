@@ -94,7 +94,7 @@ export function ExploreControls({
 
   return (
     <>
-      <div className="px-5 pt-[calc(0.85rem+env(safe-area-inset-top))]">
+      <div className="app-explore-header px-5 pt-[calc(0.85rem+env(safe-area-inset-top))]">
         <div className="flex items-center justify-between gap-3">
           <BrandMark href="/app" />
 
@@ -113,13 +113,14 @@ export function ExploreControls({
           </button>
         </div>
 
-        <h1 className="mt-6 text-[2rem] font-semibold leading-none tracking-[-0.045em] text-foreground">
-          Explore
+        <h1 className="app-explore-title">
+          Where <br />to <em>next?</em>
         </h1>
+        <p className="app-explore-subtitle">Your next great plan starts with a place.</p>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-2 inline-flex items-center gap-1.5 text-[0.84rem] font-medium text-muted transition-colors active:text-foreground"
+          className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-[0.84rem] font-medium text-muted transition-colors active:text-foreground"
         >
           <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           {city ?? "All cities"}

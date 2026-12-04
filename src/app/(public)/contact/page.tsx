@@ -29,12 +29,12 @@ const topics = [
 
 export default function ContactPage() {
   return (
-    <div className="container-page py-10 sm:py-14">
+    <div className="contact-layout container-page py-10 sm:py-14">
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
         <div>
           <BrandMark />
           <p className="eyebrow mt-8">Contact</p>
-          <h1 className="display-2 mt-3 max-w-md">Talk to the platform team.</h1>
+          <h1 className="display-2 mt-3 max-w-md">Let’s talk<br />about your plans.</h1>
           <p className="measure mt-4 text-[0.9375rem] leading-[1.8] text-muted-strong">
             Questions about a booking, a venue listing or owner access all start
             here. Messages are stored for follow-up and are not published.
@@ -50,8 +50,7 @@ export default function ContactPage() {
             </a>
           ) : (
             <p className="mt-6 rounded-[var(--radius-sm)] border border-border bg-surface px-4 py-3 text-sm text-muted">
-              A public support email has not been configured for this environment.
-              Use the form to reach the team.
+              Send us a message using the form below.
             </p>
           )}
 

@@ -18,7 +18,7 @@ export function AppScreenHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-2 bg-background/92 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] backdrop-blur">
+    <header className="app-screen-header sticky top-0 z-30 flex items-center gap-2 bg-background px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
       <Link
         href={backHref}
         aria-label={backLabel}

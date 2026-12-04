@@ -4,6 +4,8 @@ import { BrandMark } from "@/components/brand-mark";
 import { AppNav } from "@/components/app/app-nav";
 import type { SessionUser } from "@/lib/auth/session";
 import { initials } from "@/lib/format";
+import { GlassDock } from "@/components/glass-dock";
+import { PageArrival } from "@/components/motion/page-arrival";
 
 function roleLabel(user: SessionUser): string {
   if (user.role === "admin") return "Super admin";
@@ -21,7 +23,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="dashboard-shell min-h-dvh bg-background">
       <a href="#app-main" className="skip-link">
         Skip to content
       </a>
@@ -73,9 +75,10 @@ export function AppShell({
       <div className="container-page flex flex-col gap-6 py-6 lg:flex-row lg:gap-10 lg:py-8">
         <AppNav role={user.role} ownerStatus={user.ownerStatus} unread={unread} />
         <main id="app-main" className="min-w-0 flex-1 pb-16">
-          {children}
+          <PageArrival>{children}</PageArrival>
         </main>
       </div>
+      <GlassDock />
     </div>
   );
 }
