@@ -283,7 +283,7 @@ export default async function VenueDetailPage({
                 {cityLine ? `, ${cityLine}` : ""}
               </p>
             </div>
-            <div className="text-left sm:text-right">
+            <div className={fromPrice != null ? "text-left sm:text-right" : "text-left sm:ml-auto sm:text-right"}>
               <p className="text-[0.62rem] uppercase tracking-[0.12em] text-muted">
                 {fromPrice != null
                   ? venue.category === "hall"
