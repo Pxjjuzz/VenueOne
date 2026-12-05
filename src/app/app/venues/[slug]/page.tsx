@@ -16,7 +16,7 @@ import { AppShareButton } from "@/components/mobile/app-share-button";
 import { getPublicVenueBySlug } from "@/lib/venues/queries";
 import { loadMonthAvailability } from "@/lib/booking/availability";
 import { getPlatformSettings } from "@/lib/settings";
-import { getSessionUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { photoPublicUrl } from "@/lib/storage";
 import { currentIstMonth, formatIstDate, isoMonthKey, todayIstDateKey, weekdayOf } from "@/lib/time";
 import { formatMoney, formatNumber } from "@/lib/format";
@@ -32,6 +32,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  await requireUser(`/app/venues/${slug}`);
   const bundle = await getPublicVenueBySlug(slug);
   if (!bundle) return { title: "Venue not found" };
   const attributes = parseVenueAttributes(bundle.venue.category, bundle.venue.attributes);
@@ -63,6 +64,7 @@ export default async function AppVenuePage({
 }) {
   const { slug } = await params;
   const query = await searchParams;
+  const user = await requireUser(`/app/venues/${slug}`);
   const bundle = await getPublicVenueBySlug(slug);
 
   if (!bundle) {
@@ -89,7 +91,7 @@ export default async function AppVenuePage({
 
   const { venue, photos, pricing, hours, amenities, ownerBusinessName, ownerName } = bundle;
   const platformManaged = !venue.owner_id;
-  const [settings, user] = await Promise.all([getPlatformSettings(), getSessionUser()]);
+  const settings = await getPlatformSettings();
 
   const initialDate =
     typeof query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(query.date)

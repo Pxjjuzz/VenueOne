@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireUser } from "@/lib/auth/session";
 import { Building2, Filter, MapPin, Search, SlidersHorizontal, Trees, X } from "lucide-react";
 import { VenueCard } from "@/components/venue-card";
 import { Pavilion } from "@/components/pavilion";
@@ -85,6 +86,11 @@ export async function VenueDiscoveryPage({
   category: VenueCategory;
   searchParams: SearchParams;
 }) {
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    for (const item of Array.isArray(value) ? value : value ? [value] : []) next.append(key, item);
+  }
+  await requireUser(`/${category === "hall" ? "halls" : "grounds"}${next.size ? `?${next}` : ""}`);
   const filters = filtersFromParams(category, searchParams);
   const [result, facets] = await Promise.all([
     listPublicVenues(filters),

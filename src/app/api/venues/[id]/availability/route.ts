@@ -1,4 +1,5 @@
 import { loadMonthAvailability } from "@/lib/booking/availability";
+import { venueAccessError } from "@/lib/api/venue-access";
 import { dbQuery } from "@/lib/db";
 import { limitByIp } from "@/lib/rate-limit";
 import { isoMonthKey } from "@/lib/time";
@@ -11,6 +12,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await venueAccessError();
+  if (denied) return denied;
   const { id } = await params;
   const url = new URL(request.url);
   const month = url.searchParams.get("month") ?? "";

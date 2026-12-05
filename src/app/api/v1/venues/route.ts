@@ -1,4 +1,5 @@
 import { parseVenueListQuery } from "@/lib/api/catalog-params";
+import { venueAccessError } from "@/lib/api/venue-access";
 import { apiError, apiJson, PUBLIC_API_VERSION, rateLimitError } from "@/lib/api/response";
 import { serializeVenueSummary } from "@/lib/api/venue-contract";
 import { limitByIp } from "@/lib/rate-limit";
@@ -9,6 +10,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const denied = await venueAccessError();
+  if (denied) return denied;
   const url = new URL(request.url);
   const parsed = parseVenueListQuery(Object.fromEntries(url.searchParams.entries()));
   if (!parsed.ok) return apiError(400, "invalid_query", parsed.message);
@@ -44,6 +47,6 @@ export async function GET(request: Request) {
         generatedAt: new Date().toISOString(),
       },
     },
-    { cache: "public, max-age=60, stale-while-revalidate=300" },
+    { cache: "private, no-store" },
   );
 }

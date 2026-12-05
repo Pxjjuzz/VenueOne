@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
@@ -8,7 +8,13 @@ import { ArrowDown, ArrowUpRight, Building2, Clock3, Trees } from "lucide-react"
 import { Pavilion } from "@/components/pavilion";
 import { Reveal } from "@/components/motion/reveal";
 
-type Featured = { image: string; name: string; city: string; slug: string; capacity: number | null };
+function ConceptArtwork({ eager = false }: { eager?: boolean }) {
+  const { props: desktop } = getImageProps({ src: "/images/venueone-pavilion.webp", alt: "", width: 1774, height: 887, sizes: "(max-aspect-ratio: 2/1) 220vh, 100vw" });
+  const { props: mobile } = getImageProps({ src: "/images/venueone-pavilion-mobile.webp", alt: "", width: 941, height: 1672, sizes: "100vw" });
+  return <picture className="concept-artwork"><source media="(max-width: 760px)" srcSet={mobile.srcSet} sizes={mobile.sizes} />
+    <img {...desktop} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} />
+  </picture>;
+}
 
 function ExpandingVenue() {
   const track = useRef<HTMLElement>(null);
@@ -20,7 +26,7 @@ function ExpandingVenue() {
   return <section ref={track} className="expand-story" aria-labelledby="story-title">
     <div className="expand-sticky">
       <motion.div className="expand-frame" style={reduce ? undefined : { clipPath: clip }}>
-        <motion.div className="expand-media" style={reduce ? undefined : { scale }}><Image src="/images/venueone-pavilion.webp" alt="" fill sizes="(max-aspect-ratio: 2/1) 220vh, 100vw" className="object-cover" /></motion.div>
+        <motion.div className="expand-media" style={reduce ? undefined : { scale }}><ConceptArtwork /></motion.div>
         <div className="expand-scrim" />
         <motion.div className="expand-copy" style={reduce ? undefined : { y }}>
           <p className="micro-label">Less planning. More being there.</p>
@@ -34,7 +40,7 @@ function ExpandingVenue() {
   </section>;
 }
 
-export function VenueExperience({ featured }: { featured?: Featured }) {
+export function VenueExperience() {
   const hero = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: hero, offset: ["start start", "end start"] });
@@ -44,7 +50,7 @@ export function VenueExperience({ featured }: { featured?: Featured }) {
   return <div className="experience-home">
     <section ref={hero} className="immersive-hero" aria-labelledby="hero-title">
       <motion.div className="hero-photograph" style={reduce ? undefined : { y: imageY }}>
-        <Image src="/images/venueone-pavilion.webp" alt="" fill preload sizes="(max-aspect-ratio: 2/1) 220vh, 100vw" className="object-cover" />
+        <ConceptArtwork eager />
       </motion.div>
       <div className="hero-scrim" />
       <motion.div className="hero-main" style={reduce ? undefined : { y: textY, opacity }}>
@@ -59,7 +65,7 @@ export function VenueExperience({ featured }: { featured?: Featured }) {
       <Reveal><div className="section-intro"><p className="micro-label">Your occasion. Your kind of space.</p><h2>What’s the <span>plan?</span></h2><p>Pick a space. Bring your people.<br />We’ll help with the place.</p></div></Reveal>
       <div className="occasion-grid">
         <Reveal className="occasion-wrap"><Link href="/halls" className="occasion-card occasion-hall">
-          <div className="occasion-visual">{featured ? <Image src={featured.image} alt="" fill sizes="(max-width: 700px) 100vw, 50vw" className="object-cover" /> : <Pavilion compact />}</div>
+          <div className="occasion-visual"><Image src="/images/venueone-pavilion.webp" alt="" fill sizes="(max-width: 700px) 100vw, 50vw" className="object-cover" /></div>
           <div className="occasion-overlay" /><span className="occasion-tag liquid-panel"><Building2 size={16} aria-hidden="true" />Gather indoors</span>
           <div className="occasion-copy"><span>For the moments that matter</span><h3>Bring everyone<br />together.</h3><div><p>Community halls · Half or full day</p><span className="round-link"><ArrowUpRight size={24} aria-hidden="true" /></span></div></div>
         </Link></Reveal>

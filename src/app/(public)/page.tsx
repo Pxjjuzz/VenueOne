@@ -1,15 +1,10 @@
 import { VenueExperience } from "@/components/venue-experience";
-import { listPublicVenues } from "@/lib/venues/queries";
-import { photoPublicUrl } from "@/lib/storage";
+import { redirect } from "next/navigation";
+import { getSessionUser } from "@/lib/auth/session";
+import { dashboardHome } from "@/lib/navigation";
 
 export default async function HomePage() {
-  const result = await listPublicVenues({ category: "hall", pageSize: 3 });
-  const featured = result.items.find(venue => venue.photo_path);
-  return <VenueExperience featured={featured ? {
-    name: featured.name,
-    city: featured.city ?? "",
-    slug: featured.slug,
-    image: photoPublicUrl(featured.photo_path!),
-    capacity: featured.capacity,
-  } : undefined} />;
+  const user = await getSessionUser();
+  if (user) redirect(user.isSuspended ? "/account-suspended" : dashboardHome(user.role, user.ownerStatus));
+  return <VenueExperience />;
 }

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Offline" };
 
 export default function OfflinePage() {
   return (
-    <div className="flex min-h-[75dvh] flex-col items-center justify-center px-6 text-center">
+    <div className="app-surface flex min-h-dvh flex-col items-center justify-center bg-background px-6 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-full bg-surface text-muted shadow-[var(--shadow-sm)]">
         <WifiOff className="h-6 w-6" aria-hidden="true" />
       </span>

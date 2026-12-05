@@ -3,6 +3,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { getSessionUser } from "@/lib/auth/session";
 import { unreadNotificationCount } from "@/lib/notifications";
 import { PageArrival } from "@/components/motion/page-arrival";
+import { GlassDock } from "@/components/glass-dock";
 
 export default async function PublicLayout({
   children,
@@ -34,6 +35,7 @@ export default async function PublicLayout({
         <PageArrival>{children}</PageArrival>
       </main>
       <SiteFooter />
+      {user && !user.isSuspended ? <GlassDock /> : null}
     </div>
   );
 }

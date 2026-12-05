@@ -1,4 +1,5 @@
 import { loadMonthAvailability } from "@/lib/booking/availability";
+import { venueAccessError } from "@/lib/api/venue-access";
 import { isVenueSlug, parseMonthQuery } from "@/lib/api/catalog-params";
 import { apiError, apiJson, PUBLIC_API_VERSION, rateLimitError } from "@/lib/api/response";
 import { dbQuery } from "@/lib/db";
@@ -12,6 +13,8 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  const denied = await venueAccessError();
+  if (denied) return denied;
   const { slug } = await params;
   if (!isVenueSlug(slug)) return apiError(400, "invalid_slug", "Use a venue slug.");
 

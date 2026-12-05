@@ -8,6 +8,11 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         disallow: [
+          "/halls",
+          "/grounds",
+          "/venues",
+          "/app",
+          "/list-your-venue",
           "/dashboard",
           "/owner",
           "/admin",

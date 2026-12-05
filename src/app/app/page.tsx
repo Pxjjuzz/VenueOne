@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireUser } from "@/lib/auth/session";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Compass } from "lucide-react";
 import { ExploreControls } from "@/components/mobile/explore-controls";
@@ -29,6 +30,11 @@ export default async function MobileExplorePage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    for (const item of Array.isArray(value) ? value : value ? [value] : []) next.append(key, item);
+  }
+  await requireUser(`/app${next.size ? `?${next}` : ""}`);
   const category: VenueCategory = one(params.category) === "ground" ? "ground" : "hall";
   const q = one(params.q)?.slice(0, 100);
   const city = one(params.city)?.slice(0, 80);

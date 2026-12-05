@@ -15,7 +15,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormAlert } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
-import { getSessionUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { getOwnerRequestForUser } from "@/lib/venues/queries";
 import { signInPath } from "@/lib/navigation";
 import { formatDate } from "@/lib/format";
@@ -52,7 +52,7 @@ const steps = [
 ];
 
 export default async function ListYourVenuePage() {
-  const user = await getSessionUser();
+  const user = await requireUser("/list-your-venue");
   const request = user ? await getOwnerRequestForUser(user.id) : null;
   const approved = user?.ownerStatus === "approved";
   const pending = user?.ownerStatus === "pending" || request?.status === "pending";

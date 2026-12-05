@@ -116,6 +116,9 @@
 @media (prefers-reduced-motion: reduce) { .expand-story { height: auto; }.expand-sticky { position: relative; height: 750px; }.pavilion-world,.occasion-card:hover .field-plane,.occasion-card:hover .occasion-visual { transition: none; }.hero-line { overflow: visible; } }
 .editorial-hero { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); align-items: center; gap: 50px; padding-block: 60px 90px; }
 .hero-explore { position: absolute; left: 7%; bottom: 65px; z-index: 3; }
+.concept-artwork { display: block; position: absolute; inset: 0; }
+.concept-artwork img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 760px) { .hero-photograph { inset: 0 0 -60px; }.hero-photograph img { object-position: 50% 50%; } }
 .hero-explore .glass-link { margin-top: 0; }
 .hero-explore p { margin-top: 18px; font-size: 10px; color: #f6f5f0b3; }
 .hero-photograph img { object-position: 65% 50%; }

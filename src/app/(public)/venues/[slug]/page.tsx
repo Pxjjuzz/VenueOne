@@ -26,7 +26,7 @@ import { getPublishedVenueModel } from "@/lib/models/queries";
 import { modelPublicUrl } from "@/lib/models/storage";
 import { loadMonthAvailability } from "@/lib/booking/availability";
 import { getPlatformSettings } from "@/lib/settings";
-import { getSessionUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { photoPublicUrl } from "@/lib/storage";
 import { currentIstMonth, isoMonthKey } from "@/lib/time";
 import { formatMoney, formatNumber } from "@/lib/format";
@@ -40,6 +40,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  await requireUser(`/venues/${slug}`);
   const bundle = await getPublicVenueBySlug(slug);
   if (!bundle) {
     return { title: "Venue not found", robots: { index: false, follow: false } };
@@ -54,9 +55,7 @@ export async function generateMetadata({
     title: seoTitle ? { absolute: seoTitle } : venue.name,
     description: seoDescription || venue.description.slice(0, 180),
     alternates: { canonical: `/venues/${venue.slug}` },
-    // This route only serves approved venues. The explicit guard keeps a future
-    // status change from exposing a draft to crawlers.
-    robots: { index: venue.status === "approved", follow: venue.status === "approved" },
+    robots: { index: false, follow: false },
   };
 }
 
@@ -122,12 +121,13 @@ export default async function VenueDetailPage({
 }) {
   const { slug } = await params;
   const query = await searchParams;
+  const user = await requireUser(`/venues/${slug}`);
   const bundle = await getPublicVenueBySlug(slug);
   if (!bundle) notFound();
 
   const { venue, photos, pricing, hours, amenities, ownerBusinessName, ownerName } = bundle;
   const platformManaged = !venue.owner_id;
-  const [settings, user] = await Promise.all([getPlatformSettings(), getSessionUser()]);
+  const settings = await getPlatformSettings();
   const initialDate = typeof query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(query.date) ? query.date : undefined;
   const monthParam =
     typeof query.month === "string" && isoMonthKey(query.month)

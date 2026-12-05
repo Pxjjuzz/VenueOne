@@ -1,4 +1,5 @@
 import { isVenueSlug } from "@/lib/api/catalog-params";
+import { venueAccessError } from "@/lib/api/venue-access";
 import { apiError, apiJson, PUBLIC_API_VERSION, rateLimitError } from "@/lib/api/response";
 import { serializeVenueDetail } from "@/lib/api/venue-contract";
 import { getPublishedVenueModel } from "@/lib/models/queries";
@@ -14,6 +15,8 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  const denied = await venueAccessError();
+  if (denied) return denied;
   const { slug } = await params;
   if (!isVenueSlug(slug)) return apiError(400, "invalid_slug", "Use a venue slug.");
 
@@ -34,6 +37,6 @@ export async function GET(
       }),
       meta: { version: PUBLIC_API_VERSION, generatedAt: new Date().toISOString() },
     },
-    { cache: "public, max-age=60, stale-while-revalidate=300" },
+    { cache: "private, no-store" },
   );
 }
