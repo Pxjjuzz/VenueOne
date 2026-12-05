@@ -1,7 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { websiteDestination } from "@/lib/mobile-routes";
 
 export async function proxy(request: NextRequest) {
+  const destination = websiteDestination(request.nextUrl.pathname, request.nextUrl.search);
+  if (destination && (request.method === "GET" || request.method === "HEAD")) {
+    return NextResponse.redirect(new URL(destination, request.url));
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 

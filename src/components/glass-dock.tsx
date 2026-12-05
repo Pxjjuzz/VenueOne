@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Building2, CalendarDays, Compass, House, Trees, UserRound } from "lucide-react";
+import { Building2, CalendarDays, Compass, Trees, UserRound } from "lucide-react";
 
 export function GlassDock({ app = false }: { app?: boolean }) {
   const pathname = usePathname();
@@ -20,7 +20,6 @@ export function GlassDock({ app = false }: { app?: boolean }) {
     { href: "/app/bookings", label: "Bookings", icon: CalendarDays },
     { href: "/app/account", label: "Account", icon: UserRound },
   ] : [
-    { href: "/", label: "Home", icon: House },
     { href: "/halls", label: "Halls", icon: Building2 },
     { href: "/grounds", label: "Grounds", icon: Trees },
     { href: "/dashboard/bookings", label: "Bookings", icon: CalendarDays },
@@ -30,9 +29,9 @@ export function GlassDock({ app = false }: { app?: boolean }) {
   if (active < 0) active = tabs.findIndex(tab => tab.href !== "/" && tab.href !== "/app" && pathname.startsWith(tab.href + "/"));
   const position = drag ?? hover ?? (active < 0 ? 0 : active);
   const progress = (x: number) => {
-    const rect = nav.current!.getBoundingClientRect();
-    const cell = (rect.width - 16) / tabs.length;
-    return Math.max(0, Math.min(tabs.length - 1, (x - rect.left - 8) / cell - .5));
+    const rect = nav.current!.querySelector(".dock-track")!.getBoundingClientRect();
+    const cell = rect.width / tabs.length;
+    return Math.max(0, Math.min(tabs.length - 1, (x - rect.left) / cell - .5));
   };
   return <div className={`dock-position ${app ? "dock-app" : ""}`}>
     <motion.nav ref={nav} className="glass-dock" aria-label={app ? "App sections" : "Quick navigation"}

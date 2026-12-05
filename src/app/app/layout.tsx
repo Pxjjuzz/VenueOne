@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { AppFrame } from "@/components/mobile/app-frame";
-import { ServiceWorker } from "@/components/mobile/service-worker";
 import { requireUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -40,7 +39,6 @@ export default async function MobileAppLayout({
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[520px] flex-col bg-background shadow-[0_0_60px_rgba(15,20,17,0.1)]">
         <AppFrame>{children}</AppFrame>
       </div>
-      <ServiceWorker />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-const SHELL = "venueone-shell-v5-auth";
+const SHELL = "venueone-shell-v6-shared-screens";
 const OFFLINE_URL = "/app/offline";
 
 self.addEventListener("install", (event) => {

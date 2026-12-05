@@ -50,3 +50,12 @@ The landing and login pages have no dock or venue search. Signed-in users cannot
 - Browser currentSrc confirms portrait artwork at 390px and landscape artwork at 1440px. Phone screenshot at 2x pixel density visually inspected; no horizontal overflow or public dock.
 - Offline fallback remains available without login and the sitemap omits protected venue routes.
 - No uncaught browser exceptions during these checks. Signed-in redirects were tested with mocked verified sessions; live Google OAuth was not performed.
+
+## Shared installed-app and website screens — 5 December 2026
+
+- Removed Home from the website dock; four destinations remain: Halls, Grounds, Bookings and Account. Drag positions now use the actual track width.
+- Inspected the Android Bubblewrap manifest and generated Android intent filter. Version 1 opens the live production `/app` route and claims domain-wide HTTPS links. It does not bundle an old copy of the page UI.
+- Legacy `/app` explore, venue, booking and account GET/HEAD requests redirect to the corresponding redesigned website routes. Search, category, dates and booking filters are preserved; price caps convert from paise to rupees. POST requests, receipts and the offline fallback are excluded.
+- The PWA starts at `/halls`, retaining `/app` as its stable installation identity. Its shortcuts use the shared website routes.
+- Worker registration now applies to all routes, checks for updates when the app resumes, bypasses the HTTP cache for worker scripts, and offers a Refresh button on controller changes instead of interrupting forms with an automatic reload.
+- Routing regression coverage added; suite now has 115 passing tests. Physical installation on the user's iQOO Z7 remains untested.

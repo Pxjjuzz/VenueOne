@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { brand } from "@/lib/brand";
+import { ServiceWorker } from "@/components/mobile/service-worker";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
   },
   description: brand.description,
   applicationName: brand.name,
+  manifest: "/manifest.webmanifest",
   keywords: [
     "community hall booking",
     "ground booking",
@@ -58,7 +60,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-IN" className={`${inter.variable} ${manrope.variable}`}>
-      <body>{children}</body>
+      <body>{children}<ServiceWorker /></body>
     </html>
   );
 }
