@@ -46,6 +46,7 @@ type Props = {
   initialSlotType?: string;
   initialStartTime?: string;
   initialHours?: number;
+  bookableSports?: { name: string; resource: string }[];
   signedIn: boolean;
   fromPrice: number | null;
   // False when no approved amount exists for any slot. The bar then stays a
@@ -86,6 +87,7 @@ export function AppBookingBar({
   initialSlotType,
   initialStartTime,
   initialHours,
+  bookableSports = [],
   signedIn,
   fromPrice,
   hasApprovedPrice,
@@ -111,6 +113,7 @@ export function AppBookingBar({
   );
   const [startTime, setStartTime] = useState<string>(initialStartTime ?? "");
   const [hours, setHours] = useState<number>(initialHours ?? 1);
+  const [sport, setSport] = useState<string>("");
   const [guestCount, setGuestCount] = useState<string>("");
   const [eventType, setEventType] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
@@ -184,7 +187,8 @@ export function AppBookingBar({
         if (
           !previous.startTime ||
           !offer.startTime ||
-          parseTimeToMinutes(offer.startTime) !== parseTimeToMinutes(previous.startTime) + 60
+          parseTimeToMinutes(offer.startTime) !==
+            (parseTimeToMinutes(previous.startTime) + 60) % (24 * 60)
         ) {
           break;
         }
@@ -201,13 +205,15 @@ export function AppBookingBar({
       : hours;
 
   const quoteKey =
-    selectedDate && slotType && (category !== "ground" || startTime)
+    selectedDate && slotType && (category !== "ground" || startTime) &&
+    (bookableSports.length === 0 || sport)
       ? [
           venueId,
           selectedDate,
           slotType,
           category === "ground" ? startTime : "",
           category === "ground" ? activeHours : 0,
+          category === "ground" ? sport : "",
           guestCount,
         ].join("|")
       : null;
@@ -222,6 +228,7 @@ export function AppBookingBar({
       slotType,
       startTime: category === "ground" ? startTime : undefined,
       hours: category === "ground" ? activeHours : undefined,
+      sport: category === "ground" && sport ? sport : undefined,
       guestCount: guestCount ? Number(guestCount) : undefined,
     })
       .then((result) => {
@@ -241,7 +248,7 @@ export function AppBookingBar({
     return () => {
       active = false;
     };
-  }, [quoteKey, venueId, selectedDate, slotType, startTime, category, activeHours, guestCount]);
+  }, [quoteKey, venueId, selectedDate, slotType, startTime, category, activeHours, sport, guestCount]);
 
   const quote = quoteResult && quoteResult.key === quoteKey ? quoteResult.quote : null;
   const quoteError = quoteFailure && quoteFailure.key === quoteKey ? quoteFailure.message : null;
@@ -275,7 +282,7 @@ export function AppBookingBar({
   const selectedOffer = hallOffers.find((offer) => offer.slotType === slotType);
   const selectedEnd =
     category === "ground" && startTime
-      ? minutesToTime(parseTimeToMinutes(startTime) + activeHours * 60)
+      ? minutesToTime((parseTimeToMinutes(startTime) + activeHours * 60) % (24 * 60))
       : null;
   const canSubmit = Boolean(signedIn && quote?.ok && !bookingPending);
 
@@ -515,6 +522,45 @@ export function AppBookingBar({
                       </button>
                     </div>
 
+                    {bookableSports.length > 0 ? (
+                      <div className="mt-4">
+                        <p className="text-[0.72rem] font-semibold text-muted">Sport</p>
+                        <div
+                          className="mt-2 grid grid-cols-2 gap-1.5"
+                          role="group"
+                          aria-label="Choose a sport"
+                        >
+                          {bookableSports.map((item) => {
+                            const active = sport === item.name;
+                            return (
+                              <button
+                                key={`${item.name}-${item.resource}`}
+                                type="button"
+                                onClick={() => {
+                                  setSport(item.name);
+                                  setStartTime("");
+                                  setHours(1);
+                                }}
+                                aria-pressed={active}
+                                className={cn(
+                                  "h-11 rounded-[var(--radius-sm)] text-[0.8rem] font-semibold transition-colors",
+                                  active
+                                    ? "bg-primary text-white"
+                                    : "bg-surface text-foreground shadow-[var(--shadow-sm)]",
+                                )}
+                              >
+                                {item.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="mt-2 text-[0.7rem] leading-relaxed text-muted">
+                          Football and box cricket share the main turf, so the same hours
+                          are held for every sport.
+                        </p>
+                      </div>
+                    ) : null}
+
                     {selectedDay?.closed ? (
                       <p className="mt-4 rounded-[var(--radius-md)] bg-warning-soft px-4 py-3 text-[0.8rem] text-warning">
                         This venue is closed on the selected date.
@@ -558,6 +604,10 @@ export function AppBookingBar({
                           </button>
                         ))}
                       </div>
+                    ) : bookableSports.length > 0 && !sport ? (
+                      <p className="mt-4 rounded-[var(--radius-md)] bg-surface px-4 py-3 text-[0.8rem] text-muted">
+                        Choose a sport above to see open hours.
+                      </p>
                     ) : (
                       <div className="mt-4">
                         <p className="text-[0.72rem] font-semibold text-muted">Start time</p>
@@ -614,6 +664,9 @@ export function AppBookingBar({
                               ? selectedOffer?.label ?? "Selected period"
                               : `${startTime} – ${selectedEnd ?? ""}`}
                           </p>
+                          {category === "ground" && sport ? (
+                            <p className="mt-0.5 text-[0.78rem] text-muted">{sport}</p>
+                          ) : null}
                         </div>
                         <button
                           type="button"
@@ -787,6 +840,7 @@ export function AppBookingBar({
                       <>
                         <input type="hidden" name="startTime" value={startTime} />
                         <input type="hidden" name="hours" value={activeHours} />
+                        {sport ? <input type="hidden" name="sport" value={sport} /> : null}
                       </>
                     ) : null}
                     <input type="hidden" name="guestCount" value={guestCount} />

@@ -13,6 +13,8 @@ export type DayHours = {
   opensAt: string;
   closesAt: string;
   isClosed: boolean;
+  // Set when closing time falls on the next calendar day, such as 05:00-01:00.
+  closesNextDay?: boolean;
 };
 
 export type Interval = { start: Date; end: Date };
@@ -29,13 +31,38 @@ export function isValidDayHours(hours: DayHours): boolean {
   if (hours.isClosed) return false;
   const opens = parseTimeToMinutes(hours.opensAt);
   const closes = parseTimeToMinutes(hours.closesAt);
-  return (
-    opens % 60 === 0 &&
-    closes % 60 === 0 &&
-    opens >= 0 &&
-    closes <= 24 * 60 &&
-    closes > opens
-  );
+  if (
+    opens % 60 !== 0 ||
+    closes % 60 !== 0 ||
+    opens < 0 ||
+    closes < 0 ||
+    closes > 24 * 60
+  ) {
+    return false;
+  }
+  if (hours.closesNextDay) {
+    // A next-day close must be earlier on the clock than the opening time.
+    return closes < opens;
+  }
+  return closes > opens;
+}
+
+function isMidnightClosing(hours: DayHours): boolean {
+  return hours.closesNextDay === true && parseTimeToMinutes(hours.closesAt) < parseTimeToMinutes(hours.opensAt);
+}
+
+function absoluteEndMinutes(hours: DayHours): number {
+  const closes = parseTimeToMinutes(hours.closesAt);
+  return isMidnightClosing(hours) ? closes + 24 * 60 : closes;
+}
+
+function istMinutes(dateKey: string, minutes: number): Date {
+  return new Date(istDateTime(dateKey, "00:00").getTime() + minutes * 60_000);
+}
+
+function timeKeyForMinutes(minutes: number): string {
+  const normalized = ((minutes % (24 * 60)) + 24 * 60) % (24 * 60);
+  return `${String(Math.floor(normalized / 60)).padStart(2, "0")}:00`;
 }
 
 export function resolveDayHours(
@@ -51,18 +78,19 @@ export function resolveDayHours(
 export function buildHourGrid(dateKey: string, hours: DayHours): HourGrid[] {
   if (!isValidDayHours(hours)) return [];
   const opens = parseTimeToMinutes(hours.opensAt);
-  const closes = parseTimeToMinutes(hours.closesAt);
+  const closes = absoluteEndMinutes(hours);
   const slots: HourGrid[] = [];
 
+  // Slots are laid out on the operating day. For a 05:00-01:00 window the final
+  // slot starts at 00:00 on the following calendar day, and interestingly the
+  // grid stays contiguous across midnight so 23:00-01:00 is one valid booking.
   for (let minutes = opens; minutes + 60 <= closes; minutes += 60) {
-    const startTime = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:00`;
-    const endTime = `${String(Math.floor((minutes + 60) / 60)).padStart(2, "0")}:00`;
-    const start = istDateTime(dateKey, startTime);
-    const end = istDateTime(dateKey, endTime);
+    const start = istMinutes(dateKey, minutes);
+    const end = istMinutes(dateKey, minutes + 60);
     slots.push({
       start,
       end,
-      time: startTime,
+      time: timeKeyForMinutes(minutes),
       label: formatTimeRange(start, end),
     });
   }
@@ -73,25 +101,24 @@ export function buildHourGrid(dateKey: string, hours: DayHours): HourGrid[] {
 export function buildHallGrid(dateKey: string, hours: DayHours): HallGrid | null {
   if (!isValidDayHours(hours)) return null;
   const opens = parseTimeToMinutes(hours.opensAt);
-  const closes = parseTimeToMinutes(hours.closesAt);
+  const closes = absoluteEndMinutes(hours);
   const totalHours = (closes - opens) / 60;
   if (totalHours < 2) return null;
 
   const midpoint = opens + Math.floor(totalHours / 2) * 60;
-  const midpointTime = `${String(Math.floor(midpoint / 60)).padStart(2, "0")}:00`;
 
   return {
     morning: {
-      start: istDateTime(dateKey, hours.opensAt),
-      end: istDateTime(dateKey, midpointTime),
+      start: istMinutes(dateKey, opens),
+      end: istMinutes(dateKey, midpoint),
     },
     afternoon: {
-      start: istDateTime(dateKey, midpointTime),
-      end: istDateTime(dateKey, hours.closesAt),
+      start: istMinutes(dateKey, midpoint),
+      end: istMinutes(dateKey, closes),
     },
     full: {
-      start: istDateTime(dateKey, hours.opensAt),
-      end: istDateTime(dateKey, hours.closesAt),
+      start: istMinutes(dateKey, opens),
+      end: istMinutes(dateKey, closes),
     },
   };
 }

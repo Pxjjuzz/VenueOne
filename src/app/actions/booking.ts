@@ -70,6 +70,7 @@ export async function createBookingAction(
     slotType: text(formData, "slotType"),
     startTime: optionalText(formData, "startTime"),
     hours: optionalNumber(formData, "hours"),
+    sport: optionalText(formData, "sport"),
     guestCount: optionalNumber(formData, "guestCount"),
     eventType: optionalText(formData, "eventType"),
     notes: optionalText(formData, "notes"),
@@ -107,6 +108,7 @@ const quoteSchema = z.object({
   slotType: z.enum(["half_day_morning", "half_day_afternoon", "full_day", "hourly"]),
   startTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   hours: z.number().int().min(1).max(12).optional(),
+  sport: z.string().trim().max(80).optional(),
   guestCount: z.number().int().min(1).max(100000).optional(),
 });
 
@@ -116,6 +118,7 @@ export async function quoteBookingAction(input: {
   slotType: string;
   startTime?: string;
   hours?: number;
+  sport?: string;
   guestCount?: number;
 }): Promise<BookingQuote> {
   const rate = await limitByIp("booking-quote", 240, 60);

@@ -54,11 +54,21 @@ export async function loadMonthAvailability(
 ): Promise<MonthAvailability> {
   await dbQuery("select refresh_booking_states()");
   const { start, end } = monthRange(month);
+  // A next-day closing slot can start after the month boundary, so read one
+  // extra day of reservations when detecting conflicts.
+  const bookedEnd = new Date(end.getTime() + 24 * 3_600_000);
 
   const [hourRows, pricing, blocks, booked] = await Promise.all([
-    dbQuery<{ venue_id: string; weekday: number; opens_at: string; closes_at: string; is_closed: boolean }>(
+    dbQuery<{
+      venue_id: string;
+      weekday: number;
+      opens_at: string;
+      closes_at: string;
+      is_closed: boolean;
+      closes_next_day: boolean;
+    }>(
       `select venue_id, weekday, to_char(opens_at, 'HH24:MI') as opens_at,
-              to_char(closes_at, 'HH24:MI') as closes_at, is_closed
+              to_char(closes_at, 'HH24:MI') as closes_at, is_closed, closes_next_day
        from venue_hours where venue_id = $1 order by weekday`,
       [venueId],
     ),
@@ -74,7 +84,7 @@ export async function loadMonthAvailability(
     dbQuery<SlotRow>(
       `select slot_start, slot_end from booking_slots
        where venue_id = $1 and slot_start >= $2 and slot_start < $3`,
-      [venueId, start, end],
+      [venueId, start, bookedEnd],
     ),
   ]);
 
@@ -87,6 +97,7 @@ export async function loadMonthAvailability(
       opensAt: row.opens_at,
       closesAt: row.closes_at,
       isClosed: row.is_closed,
+      closesNextDay: row.closes_next_day,
     })),
     pricing,
     blocks: blocks.map((row) => ({ start: new Date(row.starts_at), end: new Date(row.ends_at) })),

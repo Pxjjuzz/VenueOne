@@ -120,6 +120,9 @@ export type VenueHourRow = {
   opens_at: string;
   closes_at: string;
   is_closed: boolean;
+  // True when closes_at belongs to the following calendar day, such as a
+  // 05:00 to 01:00 operating window.
+  closes_next_day: boolean;
 };
 
 export type VenueBlockRow = {
@@ -190,6 +193,8 @@ export type BookingRow = {
   ends_at: Date;
   guest_count: number | null;
   event_type: string | null;
+  sport: string | null;
+  resource: string | null;
   notes: string | null;
   status: BookingStatus;
   payment_status: PaymentStatus;

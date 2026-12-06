@@ -252,7 +252,7 @@ async function loadVenueBundle(
       [venue.id],
     ),
     dbQuery<VenueHourRow>(
-      `select venue_id, weekday, to_char(opens_at, 'HH24:MI') as opens_at, to_char(closes_at, 'HH24:MI') as closes_at, is_closed
+      `select venue_id, weekday, to_char(opens_at, 'HH24:MI') as opens_at, to_char(closes_at, 'HH24:MI') as closes_at, is_closed, closes_next_day
        from venue_hours where venue_id = $1 order by weekday`,
       [venue.id],
     ),

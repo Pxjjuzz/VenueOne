@@ -10,6 +10,13 @@ import {
 import { istDateTime } from "@/lib/time";
 
 const openDay = { weekday: 6, opensAt: "09:00", closesAt: "17:00", isClosed: false };
+const overnight = {
+  weekday: 6,
+  opensAt: "05:00",
+  closesAt: "01:00",
+  isClosed: false,
+  closesNextDay: true,
+};
 
 function iv(start: string, end: string) {
   return { start: new Date(start), end: new Date(end) };
@@ -24,6 +31,11 @@ describe("day hours", () => {
     expect(isValidDayHours({ ...openDay, isClosed: true })).toBe(false);
     expect(isValidDayHours({ ...openDay, opensAt: "09:30" })).toBe(false);
     expect(isValidDayHours({ ...openDay, closesAt: "08:00" })).toBe(false);
+  });
+
+  it("accepts a closing time that falls on the next day", () => {
+    expect(isValidDayHours(overnight)).toBe(true);
+    expect(isValidDayHours({ ...overnight, closesAt: "06:00" })).toBe(false);
   });
 });
 
@@ -91,6 +103,37 @@ describe("hourly grid", () => {
         hours: 2,
       }),
     ).toBeNull();
+  });
+
+  it("lays out a 05:00 to 01:00 window across midnight", () => {
+    const grid = buildHourGrid("2026-11-14", overnight);
+    expect(grid).toHaveLength(20);
+    expect(grid[0].time).toBe("05:00");
+    expect(grid[18].time).toBe("23:00");
+    expect(grid[19].time).toBe("00:00");
+    expect(grid[19].start.toISOString()).toBe(
+      istDateTime("2026-11-15", "00:00").toISOString(),
+    );
+    expect(grid[19].end.toISOString()).toBe(
+      istDateTime("2026-11-15", "01:00").toISOString(),
+    );
+  });
+
+  it("merges 23:00 and 00:00 into one contiguous booking", () => {
+    const grid = buildHourGrid("2026-11-14", overnight);
+    const result = hourlyBookingInterval({
+      dateKey: "2026-11-14",
+      grid,
+      startTime: "23:00",
+      hours: 2,
+    });
+    expect(result).not.toBeNull();
+    expect(result!.interval.start.toISOString()).toBe(
+      istDateTime("2026-11-14", "23:00").toISOString(),
+    );
+    expect(result!.interval.end.toISOString()).toBe(
+      istDateTime("2026-11-15", "01:00").toISOString(),
+    );
   });
 });
 

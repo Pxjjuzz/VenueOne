@@ -4,6 +4,7 @@ import { ArrowUpRight, Building2, MapPin, Ruler, Trees, Users } from "lucide-rea
 import { formatMoneyRange, formatNumber } from "@/lib/format";
 import { photoPublicUrl } from "@/lib/storage";
 import type { VenueWithOwner } from "@/lib/types";
+import { parseVenueAttributes } from "@/lib/venue-catalog";
 import { cn } from "@/lib/cn";
 
 function VenuePlaceholder({ category }: { category: "hall" | "ground" }) {
@@ -35,8 +36,15 @@ function VenuePlaceholder({ category }: { category: "hall" | "ground" }) {
 
 export function VenueCard({ venue, priority = false }: { venue: VenueWithOwner; priority?: boolean }) {
   const attributes = venue.attributes as Record<string, unknown>;
+  const parsed = parseVenueAttributes(venue.category, venue.attributes);
+  const arena = parsed.kind === "ground" ? parsed : null;
+  const isArena = Boolean(
+    arena && (arena.categoryLabel || arena.venueType || arena.bookableSports.length > 0),
+  );
   const photo = venue.photo_path ? photoPublicUrl(venue.photo_path) : null;
-  const city = [venue.city, venue.state].filter(Boolean).join(", ");
+  const city = isArena && arena?.locality
+    ? [arena.locality, venue.city].filter(Boolean).join(", ")
+    : [venue.city, venue.state].filter(Boolean).join(", ");
   const isHall = venue.category === "hall";
   const priceLabel =
     venue.min_price_paise != null
@@ -62,7 +70,7 @@ export function VenueCard({ venue, priority = false }: { venue: VenueWithOwner; 
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-[rgba(255,255,255,0.88)] px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-foreground-soft backdrop-blur">
               {isHall ? <Building2 className="h-3 w-3" aria-hidden="true" /> : <Trees className="h-3 w-3" aria-hidden="true" />}
-              {isHall ? "Hall" : "Ground"}
+              {isHall ? "Hall" : isArena ? "Arena" : "Ground"}
             </span>
             {venue.photo_count > 1 ? (
               <span className="rounded-full bg-[rgba(32,35,31,0.72)] px-2 py-1 text-[0.6rem] font-medium text-white backdrop-blur">
@@ -87,6 +95,11 @@ export function VenueCard({ venue, priority = false }: { venue: VenueWithOwner; 
                 <span className="truncate">{city}</span>
               </p>
             ) : null}
+            {isArena && arena ? (
+              <p className="mt-1 truncate text-[0.7rem] text-muted">
+                {[arena.categoryLabel, arena.venueType].filter(Boolean).join(" · ")}
+              </p>
+            ) : null}
           </div>
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border text-muted transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-white">
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -106,7 +119,12 @@ export function VenueCard({ venue, priority = false }: { venue: VenueWithOwner; 
               {String(attributes.lengthM)} × {String(attributes.widthM)} m
             </span>
           ) : null}
-          {!isHall && typeof attributes.surfaceType === "string" ? (
+          {isArena && arena && arena.sports.length > 0 ? (
+            <span className="truncate">
+              {arena.sports.slice(0, 4).join(" · ")}
+              {arena.sports.length > 4 ? " · …" : ""}
+            </span>
+          ) : !isHall && typeof attributes.surfaceType === "string" ? (
             <span>{attributes.surfaceType}</span>
           ) : null}
           {isHall && typeof attributes.indoorOutdoor === "string" ? (
@@ -127,7 +145,7 @@ export function VenueCard({ venue, priority = false }: { venue: VenueWithOwner; 
               "text-xs font-semibold text-primary underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current",
             )}
           >
-            View venue
+            {isArena ? "View Details" : "View venue"}
           </Link>
         </div>
       </div>

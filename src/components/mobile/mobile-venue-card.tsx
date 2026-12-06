@@ -4,6 +4,7 @@ import { Building2, ChevronRight, Images, MapPin, Trees, Users } from "lucide-re
 import { formatMoney, formatNumber } from "@/lib/format";
 import { photoPublicUrl } from "@/lib/storage";
 import type { VenueWithOwner } from "@/lib/types";
+import { parseVenueAttributes } from "@/lib/venue-catalog";
 
 export function MobileVenueCard({
   venue,
@@ -13,7 +14,14 @@ export function MobileVenueCard({
   priority?: boolean;
 }) {
   const photo = venue.photo_path ? photoPublicUrl(venue.photo_path) : null;
-  const city = [venue.city, venue.state].filter(Boolean).join(", ");
+  const parsed = parseVenueAttributes(venue.category, venue.attributes);
+  const arena = parsed.kind === "ground" ? parsed : null;
+  const isArena = Boolean(
+    arena && (arena.categoryLabel || arena.venueType || arena.bookableSports.length > 0),
+  );
+  const city = isArena && arena?.locality
+    ? [arena.locality, venue.city].filter(Boolean).join(", ")
+    : [venue.city, venue.state].filter(Boolean).join(", ");
   const isHall = venue.category === "hall";
   const price = venue.min_price_paise != null ? formatMoney(venue.min_price_paise) : null;
 
@@ -80,11 +88,23 @@ export function MobileVenueCard({
             </p>
           ) : null}
 
+          {isArena && arena ? (
+            <p className="mt-1 truncate text-[0.72rem] text-muted">
+              {[arena.categoryLabel, arena.venueType].filter(Boolean).join(" · ")}
+            </p>
+          ) : null}
+
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {venue.capacity != null ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-secondary px-2.5 py-1 text-[0.7rem] font-medium text-foreground-soft">
                 <Users className="h-3 w-3" aria-hidden="true" />
                 Up to {formatNumber(venue.capacity)}
+              </span>
+            ) : null}
+            {isArena && arena && arena.sports.length > 0 ? (
+              <span className="rounded-full bg-surface-secondary px-2.5 py-1 text-[0.7rem] font-medium text-foreground-soft">
+                {arena.sports.slice(0, 3).join(", ")}
+                {arena.sports.length > 3 ? "…" : ""}
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[0.7rem] font-semibold text-primary">

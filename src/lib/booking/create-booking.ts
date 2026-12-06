@@ -25,6 +25,7 @@ import { resolveBookingSelection } from "./selection";
 import type { CreateBookingInput } from "@/lib/validation";
 import { addDaysToDateKey, formatIstDateLong, formatTimeRange, istDateTime } from "@/lib/time";
 import { renderBookingCreatedEmail } from "@/lib/email/templates";
+import { hasConfiguredSports, resolveBookableSport } from "@/lib/venue-catalog";
 
 type VenueForBooking = {
   id: string;
@@ -76,13 +77,20 @@ class BookingError extends Error {
 }
 
 function mapHours(
-  rows: { weekday: number; opens_at: string; closes_at: string; is_closed: boolean }[],
+  rows: {
+    weekday: number;
+    opens_at: string;
+    closes_at: string;
+    is_closed: boolean;
+    closes_next_day: boolean;
+  }[],
 ): DayHours[] {
   return rows.map((row) => ({
     weekday: row.weekday,
     opensAt: row.opens_at,
     closesAt: row.closes_at,
     isClosed: row.is_closed,
+    closesNextDay: row.closes_next_day,
   }));
 }
 
@@ -187,8 +195,21 @@ export async function createBookingWithDatabase(
         );
       }
 
+      const sport =
+        venue.category === "ground"
+          ? resolveBookableSport(venue.attributes, input.sport)
+          : null;
+      if (venue.category === "ground" && hasConfiguredSports(venue.attributes) && !sport) {
+        throw new BookingError(
+          "invalid",
+          "Choose a sport that is open for online booking.",
+        );
+      }
+
       const dayStart = istDateTime(input.date, "00:00");
-      const dayEnd = addDaysToDateKey(input.date, 1);
+      // Include the following day so a 00:00 slot after a midnight closing is
+      // checked for existing reservations and owner blocks.
+      const dayEnd = istDateTime(addDaysToDateKey(input.date, 2), "00:00");
 
       const [hourRows, pricingRows, blockRows, bookedRows, settingsRows] =
         await (async () => {
@@ -197,9 +218,10 @@ export async function createBookingWithDatabase(
             opens_at: string;
             closes_at: string;
             is_closed: boolean;
+            closes_next_day: boolean;
           }>(
             `select weekday, to_char(opens_at, 'HH24:MI') as opens_at,
-                    to_char(closes_at, 'HH24:MI') as closes_at, is_closed
+                    to_char(closes_at, 'HH24:MI') as closes_at, is_closed, closes_next_day
              from venue_hours where venue_id = $1`,
             [input.venueId],
           );
@@ -298,12 +320,12 @@ export async function createBookingWithDatabase(
       const inserted = await tx<{ id: string }>(
         `insert into bookings (
           reference, venue_id, customer_id, slot_type, starts_at, ends_at,
-          guest_count, event_type, notes, status, subtotal_paise, fee_paise,
+          guest_count, event_type, sport, resource, notes, status, subtotal_paise, fee_paise,
           tax_paise, total_paise, hold_expires_at, pricing_snapshot,
           cancellation_policy_snapshot, idempotency_key
         ) values (
           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-          $15, $16::jsonb, $17::jsonb, $18
+          $15, $16, $17, $18::jsonb, $19::jsonb, $20
         ) returning id`,
         [
           reference,
@@ -314,6 +336,8 @@ export async function createBookingWithDatabase(
           interval.end,
           input.guestCount ?? null,
           input.eventType?.trim() || null,
+          sport?.name ?? null,
+          sport?.resource || null,
           input.notes?.trim() || null,
           status,
           totals.subtotalPaise,
@@ -330,6 +354,8 @@ export async function createBookingWithDatabase(
             taxPercent,
             taxPaise: totals.taxPaise,
             totalPaise: totals.totalPaise,
+            sport: sport?.name ?? null,
+            resource: sport?.resource || null,
             interval: {
               start: interval.start.toISOString(),
               end: interval.end.toISOString(),

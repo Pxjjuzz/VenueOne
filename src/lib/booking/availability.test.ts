@@ -78,4 +78,37 @@ describe("buildMonthAvailability", () => {
     expect(slots.every((slot) => !slot.available)).toBe(true);
     expect(slots[0].reason).toBe("Pricing is pending approval.");
   });
+
+  it("keeps the tail hour available across midnight unless it is booked", () => {
+    const availability = buildMonthAvailability({
+      venueId: "venue-1",
+      month: "2026-11",
+      category: "ground",
+      hours: [
+        ...closedWeekdays,
+        {
+          weekday: 6,
+          opensAt: "05:00",
+          closesAt: "01:00",
+          isClosed: false,
+          closesNextDay: true,
+        },
+      ],
+      pricing: [price("hour", 200_000)],
+      blocks: [],
+      booked: [
+        {
+          start: new Date("2026-11-15T00:00:00+05:30"),
+          end: new Date("2026-11-15T01:00:00+05:30"),
+        },
+      ],
+      now: new Date("2026-11-10T00:00:00+05:30"),
+    });
+    const slots = day(availability, "2026-11-14").slots;
+
+    expect(slots).toHaveLength(20);
+    expect(slots[19].startTime).toBe("00:00");
+    expect(slots[19].available).toBe(false);
+    expect(slots[18].available).toBe(true);
+  });
 });

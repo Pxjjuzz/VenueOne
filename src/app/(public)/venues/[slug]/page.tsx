@@ -47,8 +47,8 @@ export async function generateMetadata({
   }
   const venue = bundle.venue;
   const attributes = parseVenueAttributes(venue.category, venue.attributes);
-  const seoTitle = attributes.kind === "hall" ? attributes.seoTitle : "";
-  const seoDescription = attributes.kind === "hall" ? attributes.seoDescription : "";
+  const seoTitle = attributes.seoTitle;
+  const seoDescription = attributes.seoDescription;
   return {
     // A listing can carry a longer title than the venue name, so opt out of the
     // root layout template instead of appending the brand twice.
@@ -138,6 +138,21 @@ export default async function VenueDetailPage({
   const availability = await loadMonthAvailability(venue.id, monthParam, venue.category);
   const attributes = parseVenueAttributes(venue.category, venue.attributes);
   const venueModel = await getPublishedVenueModel(venue.id);
+  // A provisional ground has no surveyed model. Keep the 3D experience for the
+  // hall listings that already have a published asset.
+  const showModel = Boolean(
+    venueModel?.storage_path && !(attributes.kind === "ground" && attributes.demo),
+  );
+  const arena = attributes.kind === "ground" ? attributes : null;
+  const isArena = Boolean(
+    arena && (arena.categoryLabel || arena.venueType || arena.bookableSports.length > 0),
+  );
+  const categoryLabel =
+    attributes.kind === "hall"
+      ? "Community hall"
+      : isArena && arena?.categoryLabel
+        ? arena.categoryLabel
+        : "Community ground";
 
   const priceMap = new Map(pricing.map((row) => [row.slot, row.amount_paise]));
   const hasApprovedPrice = pricing.some((row) => row.amount_paise != null);
@@ -146,7 +161,7 @@ export default async function VenueDetailPage({
   const mapQuery = [venue.name, venue.address_line, venue.city, venue.state, venue.pincode]
     .filter(Boolean)
     .join(", ");
-  const savedMapsUrl = attributes.kind === "hall" ? attributes.mapsUrl : "";
+  const savedMapsUrl = attributes.mapsUrl;
   // Only a full https URL is used. Anything else falls back to an address search
   // so a malformed value can never become a javascript: link.
   const mapsHref = /^https:\/\//i.test(savedMapsUrl)
@@ -246,7 +261,7 @@ export default async function VenueDetailPage({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         <div className="min-w-0">
-          {venueModel?.storage_path ? (
+          {showModel && venueModel?.storage_path ? (
             <VenueModelExperience
               venueName={venue.name}
               modelUrl={modelPublicUrl(venueModel.storage_path)}
@@ -262,12 +277,15 @@ export default async function VenueDetailPage({
           <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="neutral">
-                  {venue.category === "hall" ? "Community hall" : "Community ground"}
-                </Badge>
+                <Badge tone="neutral">{categoryLabel}</Badge>
                 <Badge tone="success" icon={<ShieldCheck className="h-3 w-3" aria-hidden="true" />}>
                   Approved venue
                 </Badge>
+                {attributes.kind === "ground" && attributes.provisional ? (
+                  <Badge tone="warning" icon={<Info className="h-3 w-3" aria-hidden="true" />}>
+                    Provisional listing
+                  </Badge>
+                ) : null}
               </div>
               <h1 className="mt-3 font-display text-[2rem] font-semibold leading-[1.08] tracking-[-0.045em] text-foreground sm:text-[2.6rem]">
                 {venue.name}
@@ -320,6 +338,9 @@ export default async function VenueDetailPage({
             {attributes.kind === "hall" && attributes.venueType ? (
               <Spec icon={<Sparkles className="h-3.5 w-3.5" />} label="Venue type" value={attributes.venueType} />
             ) : null}
+            {attributes.kind === "ground" && attributes.venueType ? (
+              <Spec icon={<Sparkles className="h-3.5 w-3.5" />} label="Venue type" value={attributes.venueType} />
+            ) : null}
             {attributes.kind === "hall" && attributes.parkingSpaces != null ? (
               <Spec
                 icon={<Car className="h-3.5 w-3.5" />}
@@ -357,6 +378,16 @@ export default async function VenueDetailPage({
               </p>
             </div>
           ) : null}
+          {attributes.kind === "ground" && attributes.provisional ? (
+            <div className="mt-4 flex items-start gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-secondary/60 px-3.5 py-3 text-xs leading-relaxed text-muted">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              <p>
+                This listing was compiled from public venue information. Specifications,
+                facilities, rules and prices remain provisional until the operator
+                verifies them. Online booking uses the current demo turf rate.
+              </p>
+            </div>
+          ) : null}
 
           <div className="mt-10 space-y-10">
             <section aria-labelledby="about-heading">
@@ -370,7 +401,7 @@ export default async function VenueDetailPage({
               </div>
             </section>
 
-            {attributes.kind === "hall" && attributes.highlights.length > 0 ? (
+            {attributes.highlights.length > 0 ? (
               <section aria-labelledby="highlights-heading">
                 <h2 id="highlights-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
                   Highlights
@@ -383,6 +414,72 @@ export default async function VenueDetailPage({
                     </li>
                   ))}
                 </ul>
+              </section>
+            ) : null}
+
+            {attributes.kind === "ground" && attributes.sports.length > 0 ? (
+              <section aria-labelledby="sports-heading">
+                <h2 id="sports-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
+                  Supported sports
+                </h2>
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {attributes.sports.map((sport) => (
+                    <li
+                      key={sport}
+                      className="rounded-full border border-border bg-surface px-3 py-1.5 text-xs text-foreground-soft"
+                    >
+                      {sport}
+                    </li>
+                  ))}
+                </ul>
+                {attributes.sportsPendingConfirmation.length > 0 ? (
+                  <p className="mt-2 text-xs leading-relaxed text-muted">
+                    {attributes.sportsPendingConfirmation.join(" and ")} are subject to
+                    operator confirmation and cannot be booked online yet.
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
+
+            {attributes.kind === "ground" && attributes.specifications.length > 0 ? (
+              <section aria-labelledby="specs-heading">
+                <h2 id="specs-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
+                  Ground specifications
+                </h2>
+                <dl className="mt-3 rounded-[var(--radius-md)] border border-border bg-surface px-4">
+                  {attributes.specifications.map((line, index) => (
+                    <div
+                      key={`${line.label}-${index}`}
+                      className="flex items-start justify-between gap-4 border-b border-border/70 py-2.5 last:border-0"
+                    >
+                      <dt className="text-sm text-muted">{line.label}</dt>
+                      <dd className="text-right text-sm font-medium text-foreground-soft">{line.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
+
+            {attributes.kind === "ground" && attributes.capacityNotes.length > 0 ? (
+              <section aria-labelledby="capacity-heading">
+                <h2 id="capacity-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
+                  Capacity by sport
+                </h2>
+                <dl className="mt-3 rounded-[var(--radius-md)] border border-border bg-surface px-4">
+                  {attributes.capacityNotes.map((line, index) => (
+                    <div
+                      key={`${line.label}-${index}`}
+                      className="flex items-start justify-between gap-4 border-b border-border/70 py-2.5 last:border-0"
+                    >
+                      <dt className="text-sm text-muted">{line.label}</dt>
+                      <dd className="text-right text-sm font-medium text-foreground-soft">{line.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  Sport capacity is not the overall arena capacity. Spectator and
+                  general venue capacity are not confirmed.
+                </p>
               </section>
             ) : null}
 
@@ -406,7 +503,7 @@ export default async function VenueDetailPage({
 
             <section aria-labelledby="facilities-heading">
               <h2 id="facilities-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
-                Facilities
+                {attributes.kind === "ground" && isArena ? "Facilities and amenities" : "Facilities"}
               </h2>
               {allFacilities.length > 0 ? (
                 <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -422,6 +519,13 @@ export default async function VenueDetailPage({
                   The venue has not listed individual facilities yet. Ask about specific requirements when you book.
                 </p>
               )}
+              {attributes.kind === "ground" && attributes.unpricedFacilities.length > 0 ? (
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  {attributes.unpricedFacilities.join(", ")} are confirmed at the venue
+                  but not priced for online booking. Contact the operator for rates and
+                  availability.
+                </p>
+              ) : null}
             </section>
 
             {attributes.kind === "hall" && attributes.catering.length > 0 ? (
@@ -459,6 +563,25 @@ export default async function VenueDetailPage({
                 summary adds any configured platform fee or tax before payment. No
                 other charges are invented.
               </p>
+              {attributes.kind === "ground" && attributes.pricingNotes.length > 0 ? (
+                <dl className="mt-3 rounded-[var(--radius-md)] border border-border bg-surface px-4">
+                  {attributes.pricingNotes.map((line, index) => (
+                    <div
+                      key={`${line.label}-${index}`}
+                      className="flex items-start justify-between gap-4 border-b border-border/70 py-2.5 last:border-0"
+                    >
+                      <dt className="text-xs text-muted">{line.label}</dt>
+                      <dd className="text-right text-xs font-medium text-foreground-soft">{line.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {attributes.kind === "ground" && attributes.pricingNotes.length > 0 ? (
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  Only the main turf is sold online. Listed reference rates and add-ons
+                  are provisional and are confirmed by the operator at the venue.
+                </p>
+              ) : null}
             </section>
 
             <section aria-labelledby="hours-heading">
@@ -480,7 +603,9 @@ export default async function VenueDetailPage({
                       >
                         <span className="text-foreground-soft">{WEEKDAY_LABELS[weekday]}</span>
                         <span className="text-muted tabular">
-                          {!row || row.is_closed ? "Closed" : `${row.opens_at} – ${row.closes_at}`}
+                          {!row || row.is_closed
+                            ? "Closed"
+                            : `${row.opens_at} – ${row.closes_at}${row.closes_next_day ? " (next day)" : ""}`}
                         </span>
                       </div>
                     );
@@ -541,6 +666,73 @@ export default async function VenueDetailPage({
                 </dl>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
                   Rules marked as pending or reported are not confirmed by the venue yet.
+                </p>
+              </section>
+            ) : null}
+
+            {attributes.kind === "ground" && attributes.rules.length > 0 ? (
+              <section aria-labelledby="rules-heading">
+                <h2 id="rules-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
+                  Venue rules
+                </h2>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {attributes.rules.map((rule) => (
+                    <li key={rule} className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-2.5 text-sm leading-relaxed text-foreground-soft">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                      {rule}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  These rules are provisional and will be confirmed by the operator.
+                </p>
+              </section>
+            ) : null}
+
+            <section aria-labelledby="location-heading">
+              <h2 id="location-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
+                Location and directions
+              </h2>
+              <div className="mt-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5">
+                <p className="flex items-start gap-2 text-sm leading-relaxed text-foreground-soft">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span>
+                    {venue.name}
+                    <br />
+                    {venue.address_line}
+                    {cityLine ? `, ${cityLine}` : ""}
+                  </span>
+                </p>
+                <a
+                  href={mapsHref}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary underline underline-offset-4"
+                >
+                  Open in Google Maps <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </div>
+            </section>
+
+            {attributes.kind === "ground" && attributes.contacts.length > 0 ? (
+              <section aria-labelledby="contact-heading">
+                <h2 id="contact-heading" className="font-display text-xl font-semibold tracking-[-0.03em]">
+                  Contact
+                </h2>
+                <dl className="mt-3 rounded-[var(--radius-md)] border border-border bg-surface px-4">
+                  {attributes.contacts.map((line, index) => (
+                    <div
+                      key={`${line.label}-${index}`}
+                      className="flex items-start justify-between gap-4 border-b border-border/70 py-2.5 last:border-0"
+                    >
+                      <dt className="text-sm text-muted">{line.label}</dt>
+                      <dd className="text-right text-sm font-medium text-foreground-soft">{line.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  Public contact numbers are provisional until the operator confirms
+                  them.
                 </p>
               </section>
             ) : null}
@@ -623,6 +815,7 @@ export default async function VenueDetailPage({
                 initialSlotType={initialSlotType}
                 initialStartTime={initialStartTime}
                 initialHours={initialHours}
+                bookableSports={attributes.kind === "ground" ? attributes.bookableSports : []}
                 signedIn={Boolean(user)}
               />
               <div className="mt-3 rounded-[var(--radius-sm)] border border-border bg-surface/60 px-3.5 py-3 text-[0.68rem] leading-relaxed text-muted">

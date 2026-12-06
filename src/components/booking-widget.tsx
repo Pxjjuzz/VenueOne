@@ -44,6 +44,8 @@ type Props = {
   initialSlotType?: string;
   initialStartTime?: string;
   initialHours?: number;
+  // Present only for venues that sell several sports on shared resources.
+  bookableSports?: { name: string; resource: string }[];
   // Keeps sign in and post booking navigation inside the mobile app shell.
   app?: boolean;
 };
@@ -73,6 +75,7 @@ export function BookingWidget({
   initialSlotType,
   initialStartTime,
   initialHours,
+  bookableSports = [],
   app = false,
 }: Props) {
   const [month, setMonth] = useState(initialMonth.month);
@@ -93,6 +96,7 @@ export function BookingWidget({
   );
   const [startTime, setStartTime] = useState<string>(initialStartTime ?? "");
   const [hours, setHours] = useState<number>(initialHours ?? 1);
+  const [sport, setSport] = useState<string>("");
   const [guestCount, setGuestCount] = useState<string>("");
   const [eventType, setEventType] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
@@ -158,7 +162,7 @@ export function BookingWidget({
           !previous.startTime ||
           !offer.startTime ||
           parseTimeToMinutes(offer.startTime) !==
-            parseTimeToMinutes(previous.startTime) + 60
+            (parseTimeToMinutes(previous.startTime) + 60) % (24 * 60)
         ) {
           break;
         }
@@ -177,13 +181,15 @@ export function BookingWidget({
       : hours;
 
   const quoteKey =
-    selectedDate && slotType && (category !== "ground" || startTime)
+    selectedDate && slotType && (category !== "ground" || startTime) &&
+    (bookableSports.length === 0 || sport)
       ? [
           venueId,
           selectedDate,
           slotType,
           category === "ground" ? startTime : "",
           category === "ground" ? activeHours : 0,
+          category === "ground" ? sport : "",
           guestCount,
         ].join("|")
       : null;
@@ -198,6 +204,7 @@ export function BookingWidget({
       slotType,
       startTime: category === "ground" ? startTime : undefined,
       hours: category === "ground" ? activeHours : undefined,
+      sport: category === "ground" && sport ? sport : undefined,
       guestCount: guestCount ? Number(guestCount) : undefined,
     })
       .then((result) => {
@@ -220,7 +227,7 @@ export function BookingWidget({
     return () => {
       active = false;
     };
-  }, [quoteKey, venueId, selectedDate, slotType, startTime, category, activeHours, guestCount]);
+  }, [quoteKey, venueId, selectedDate, slotType, startTime, category, activeHours, sport, guestCount]);
 
   // A quote only applies to the selection it was requested for. Older results are
   // ignored rather than cleared, so no effect needs to reset them.
@@ -250,7 +257,7 @@ export function BookingWidget({
   const selectedOffer = hallOffers.find((offer) => offer.slotType === slotType);
   const selectedEnd =
     category === "ground" && startTime
-      ? minutesToTime(parseTimeToMinutes(startTime) + activeHours * 60)
+      ? minutesToTime((parseTimeToMinutes(startTime) + activeHours * 60) % (24 * 60))
       : null;
 
   const nextPath = (() => {
@@ -288,6 +295,42 @@ export function BookingWidget({
       </div>
 
       <div className="p-4 sm:p-5">
+        {bookableSports.length > 0 ? (
+          <div className="mb-4">
+            <p className="text-[0.78rem] font-semibold text-foreground">Sport</p>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5" role="group" aria-label="Choose a sport">
+              {bookableSports.map((item) => {
+                const active = sport === item.name;
+                return (
+                  <button
+                    key={`${item.name}-${item.resource}`}
+                    type="button"
+                    onClick={() => {
+                      setSport(item.name);
+                      setSlotType("");
+                      setStartTime("");
+                      setHours(1);
+                    }}
+                    className={cn(
+                      "rounded-[var(--radius-xs)] border px-2 py-2 text-[0.72rem] font-medium transition-colors",
+                      active
+                        ? "border-primary bg-primary text-white"
+                        : "border-border-strong bg-surface text-foreground hover:border-primary/40",
+                    )}
+                    aria-pressed={active}
+                  >
+                    {item.name}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[0.68rem] leading-relaxed text-muted">
+              Football and box cricket share the main turf, so the same hours are held
+              for every sport.
+            </p>
+          </div>
+        ) : null}
+
         <div className="flex items-center justify-between gap-2">
           <p className="text-[0.78rem] font-semibold text-foreground">
             <CalendarDays className="mr-1.5 inline h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -374,7 +417,11 @@ export function BookingWidget({
           <p className="mt-3 text-xs text-error" role="alert">{monthError}</p>
         ) : null}
 
-        {!selectedDate ? (
+        {bookableSports.length > 0 && !sport ? (
+          <p className="mt-4 rounded-[var(--radius-sm)] bg-surface-secondary px-3 py-3 text-xs leading-relaxed text-muted">
+            Choose a sport above to see open hours and live pricing.
+          </p>
+        ) : !selectedDate ? (
           <p className="mt-4 rounded-[var(--radius-sm)] bg-surface-secondary px-3 py-3 text-xs leading-relaxed text-muted">
             Choosing a date shows only slots that the server reports as available.
           </p>
@@ -580,6 +627,7 @@ export function BookingWidget({
                 <>
                   <input type="hidden" name="startTime" value={startTime} />
                   <input type="hidden" name="hours" value={activeHours} />
+                  {sport ? <input type="hidden" name="sport" value={sport} /> : null}
                 </>
               ) : null}
               <input type="hidden" name="guestCount" value={guestCount} />

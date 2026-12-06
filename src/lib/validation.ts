@@ -265,6 +265,7 @@ export const createBookingSchema = z
     slotType: z.enum(["half_day_morning", "half_day_afternoon", "full_day", "hourly"]),
     startTime: hourTimeSchema.optional(),
     hours: z.coerce.number().int().min(1).max(12).optional(),
+    sport: z.string().trim().max(80).optional(),
     guestCount: z.coerce.number().int().min(1).max(100000).optional(),
     eventType: z.string().trim().max(80).optional(),
     notes: z.string().trim().max(1000).optional(),

@@ -4,6 +4,7 @@ import { dbQuery } from "@/lib/db";
 import { computeTotals } from "@/lib/policies";
 import type { PricingSlot, VenueCategory, VenuePricingRow } from "@/lib/types";
 import { addDaysToDateKey, istDateTime } from "@/lib/time";
+import { hasConfiguredSports, resolveBookableSport } from "@/lib/venue-catalog";
 import { resolveDayHours, buildHourGrid, type DayHours, type Interval } from "./slots";
 import { resolveBookingSelection } from "./selection";
 
@@ -25,6 +26,8 @@ export type BookingQuote =
       currency: string;
       bookingPolicy: "instant" | "approval";
       paymentWindowMinutes: number;
+      sport: string | null;
+      resource: string | null;
     }
   | {
       ok: false;
@@ -39,6 +42,7 @@ export async function quoteBooking(input: {
   startTime?: string;
   hours?: number;
   guestCount?: number;
+  sport?: string;
   now?: Date;
 }): Promise<BookingQuote> {
   const now = input.now ?? new Date();
@@ -51,9 +55,10 @@ export async function quoteBooking(input: {
     payment_window_minutes: number;
     accepting_bookings: boolean;
     status: string;
+    attributes: Record<string, unknown>;
   }>(
     `select id, category, capacity, booking_policy, payment_window_minutes,
-            accepting_bookings, status
+            accepting_bookings, status, attributes
      from venues where id = $1 and status = 'approved'`,
     [input.venueId],
   );
@@ -65,13 +70,31 @@ export async function quoteBooking(input: {
     return { ok: false, code: "inactive", error: "This venue is not accepting bookings right now." };
   }
 
+  const sport =
+    venue.category === "ground" ? resolveBookableSport(venue.attributes, input.sport) : null;
+  if (venue.category === "ground" && hasConfiguredSports(venue.attributes) && !sport) {
+    return {
+      ok: false,
+      code: "invalid",
+      error: "Choose a sport that is open for online booking.",
+    };
+  }
+
   const dayStart = istDateTime(input.date, "00:00");
-  const dayEnd = addDaysToDateKey(input.date, 1);
+  // Read through the following day so a slot that starts at 00:00 after a
+  // midnight closing is still checked for conflicts.
+  const dayEnd = istDateTime(addDaysToDateKey(input.date, 2), "00:00");
 
   const [hourRows, pricingRows, blockRows, bookedRows, settingsRows] = await Promise.all([
-    dbQuery<{ weekday: number; opens_at: string; closes_at: string; is_closed: boolean }>(
+    dbQuery<{
+      weekday: number;
+      opens_at: string;
+      closes_at: string;
+      is_closed: boolean;
+      closes_next_day: boolean;
+    }>(
       `select weekday, to_char(opens_at, 'HH24:MI') as opens_at,
-              to_char(closes_at, 'HH24:MI') as closes_at, is_closed
+              to_char(closes_at, 'HH24:MI') as closes_at, is_closed, closes_next_day
        from venue_hours where venue_id = $1`,
       [input.venueId],
     ),
@@ -94,6 +117,7 @@ export async function quoteBooking(input: {
     opensAt: row.opens_at,
     closesAt: row.closes_at,
     isClosed: row.is_closed,
+    closesNextDay: row.closes_next_day,
   }));
   const resolvedDay = resolveDayHours(dayHours, input.date);
   if (!resolvedDay) {
@@ -172,5 +196,7 @@ export async function quoteBooking(input: {
     currency: "INR",
     bookingPolicy: venue.booking_policy,
     paymentWindowMinutes: venue.payment_window_minutes,
+    sport: sport?.name ?? null,
+    resource: sport?.resource || null,
   };
 }

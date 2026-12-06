@@ -117,6 +117,23 @@ export type HallAttributes = {
   provisional: boolean;
 };
 
+export type BookableSport = {
+  name: string;
+  resource: string;
+};
+
+export type BookableResource = {
+  key: string;
+  label: string;
+  sports: string[];
+};
+
+export type HourlyPricingReference = {
+  weekdayPaise: number | null;
+  weekendPaise: number | null;
+  bookablePaise: number | null;
+};
+
 export type GroundAttributes = {
   kind: "ground";
   groundType: string;
@@ -126,6 +143,30 @@ export type GroundAttributes = {
   washrooms: boolean;
   changingRooms: boolean;
   parking: boolean;
+  // Optional sports-arena profile. Every field has a neutral default so a
+  // ground created through the owner form renders exactly as before.
+  categoryLabel: string;
+  venueType: string;
+  locality: string;
+  district: string;
+  bookingUnit: string;
+  mapsUrl: string;
+  seoTitle: string;
+  seoDescription: string;
+  provisional: boolean;
+  verificationStatus: string;
+  demo: boolean;
+  highlights: string[];
+  specifications: VenueDetailLine[];
+  capacityNotes: VenueDetailLine[];
+  pricingNotes: VenueDetailLine[];
+  rules: string[];
+  contacts: VenueDetailLine[];
+  unpricedFacilities: string[];
+  sportsPendingConfirmation: string[];
+  bookableSports: BookableSport[];
+  bookableResources: BookableResource[];
+  hourlyPricing: HourlyPricingReference | null;
 };
 
 export type VenueAttributes = HallAttributes | GroundAttributes;
@@ -167,6 +208,44 @@ function detailLines(raw: unknown): VenueDetailLine[] {
     const value = optionalString(line.value);
     return label && value ? [{ label, value }] : [];
   });
+}
+
+function bookableSportList(raw: unknown): BookableSport[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    const name = optionalString(record.name);
+    if (!name) return [];
+    return [{ name, resource: optionalString(record.resource) }];
+  });
+}
+
+function bookableResourceList(raw: unknown): BookableResource[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    const key = optionalString(record.key);
+    if (!key) return [];
+    return [
+      {
+        key,
+        label: optionalString(record.label) || key,
+        sports: stringList(record.sports),
+      },
+    ];
+  });
+}
+
+function hourlyPricingReference(raw: unknown): HourlyPricingReference | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Record<string, unknown>;
+  return {
+    weekdayPaise: optionalNumber(record.weekdayPaise),
+    weekendPaise: optionalNumber(record.weekendPaise),
+    bookablePaise: optionalNumber(record.bookablePaise),
+  };
 }
 
 function externalRating(raw: unknown): VenueExternalRating | null {
@@ -225,14 +304,59 @@ export function parseVenueAttributes(
 
   return {
     kind: "ground",
-    groundType: typeof value.groundType === "string" ? value.groundType : "",
-    surfaceType: typeof value.surfaceType === "string" ? value.surfaceType : "",
-    sports: Array.isArray(value.sports)
-      ? value.sports.filter((sport): sport is string => typeof sport === "string")
-      : [],
+    groundType: optionalString(value.groundType),
+    surfaceType: optionalString(value.surfaceType),
+    sports: stringList(value.sports),
     lighting: value.lighting === true,
     washrooms: value.washrooms === true,
     changingRooms: value.changingRooms === true,
     parking: value.parking === true,
+    categoryLabel: optionalString(value.categoryLabel),
+    venueType: optionalString(value.venueType),
+    locality: optionalString(value.locality),
+    district: optionalString(value.district),
+    bookingUnit: optionalString(value.bookingUnit),
+    mapsUrl: optionalString(value.mapsUrl),
+    seoTitle: optionalString(value.seoTitle),
+    seoDescription: optionalString(value.seoDescription),
+    provisional: value.provisional === true,
+    verificationStatus: optionalString(value.verificationStatus),
+    demo: value.demo === true,
+    highlights: stringList(value.highlights),
+    specifications: detailLines(value.specifications),
+    capacityNotes: detailLines(value.capacityNotes),
+    pricingNotes: detailLines(value.pricingNotes),
+    rules: stringList(value.rules),
+    contacts: detailLines(value.contacts),
+    unpricedFacilities: stringList(value.unpricedFacilities),
+    sportsPendingConfirmation: stringList(value.sportsPendingConfirmation),
+    bookableSports: bookableSportList(value.bookableSports),
+    bookableResources: bookableResourceList(value.bookableResources),
+    hourlyPricing: hourlyPricingReference(value.hourlyPricing),
   };
+}
+
+// Sports listed here are the only ones the booking engine accepts for a ground.
+// When a venue has no explicit list, generic grounds keep the old behaviour and
+// accept the sport label the customer sent, or no sport at all.
+export function resolveBookableSport(
+  attributes: unknown,
+  sport: string | undefined,
+): BookableSport | null {
+  const parsed = parseVenueAttributes("ground", attributes);
+  if (parsed.kind !== "ground") return null;
+  const requested = sport?.trim() ?? "";
+  if (parsed.bookableSports.length === 0) {
+    return requested ? { name: requested, resource: "" } : null;
+  }
+  return (
+    parsed.bookableSports.find(
+      (item) => item.name.toLowerCase() === requested.toLowerCase(),
+    ) ?? null
+  );
+}
+
+export function hasConfiguredSports(attributes: unknown): boolean {
+  const parsed = parseVenueAttributes("ground", attributes);
+  return parsed.kind === "ground" && parsed.bookableSports.length > 0;
 }
