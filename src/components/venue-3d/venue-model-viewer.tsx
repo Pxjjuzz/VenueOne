@@ -16,7 +16,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, useGLTF, useProgress } from "@react-three/drei";
 import { Maximize2, Minimize2, Move3d, RotateCcw, X } from "lucide-react";
 import * as THREE from "three";
@@ -29,6 +29,7 @@ type ViewerProps = {
   title: string;
   accuracyLabel: string;
   onExit: () => void;
+  outdoor?: boolean;
   className?: string;
 };
 
@@ -90,10 +91,12 @@ function VenueControls({
   bounds,
   resetToken,
   controlsRef,
+  outdoor,
 }: {
   bounds: Bounds | null;
   resetToken: number;
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
+  outdoor: boolean;
 }) {
   const { camera } = useThree();
   const home = useRef<{ position: THREE.Vector3; target: THREE.Vector3 } | null>(null);
@@ -101,12 +104,27 @@ function VenueControls({
   const frame = useCallback(
     (next: Bounds) => {
       const { centre, size, min } = next;
-      const target = new THREE.Vector3(centre.x, min.y + size.y * 0.34, centre.z);
-      const position = new THREE.Vector3(
-        centre.x + size.x * 0.16,
-        min.y + size.y * 0.52,
-        centre.z + size.z * 0.42,
-      );
+      let target: THREE.Vector3;
+      let position: THREE.Vector3;
+
+      if (outdoor) {
+        // A sports ground is wide and flat. Pull the camera up so the model is
+        // read as an aerial view, clear of the perimeter netting and trees.
+        const span = Math.max(size.x, size.z);
+        target = new THREE.Vector3(centre.x, min.y + Math.max(1, size.y * 0.12), centre.z);
+        position = new THREE.Vector3(
+          centre.x + span * 0.18,
+          min.y + Math.max(size.y * 1.1, span * 0.38),
+          centre.z + span * 0.42,
+        );
+      } else {
+        target = new THREE.Vector3(centre.x, min.y + size.y * 0.34, centre.z);
+        position = new THREE.Vector3(
+          centre.x + size.x * 0.16,
+          min.y + size.y * 0.52,
+          centre.z + size.z * 0.42,
+        );
+      }
 
       const perspective = camera as THREE.PerspectiveCamera;
       perspective.fov = 45;
@@ -122,7 +140,7 @@ function VenueControls({
       }
       home.current = { position: position.clone(), target: target.clone() };
     },
-    [camera, controlsRef],
+    [camera, controlsRef, outdoor],
   );
 
   useEffect(() => {
@@ -174,10 +192,111 @@ function VenueControls({
 }
 
 /* -------------------------------------------------------------------------- */
+/* Keyboard movement                                                           */
+/* -------------------------------------------------------------------------- */
+
+const MOVEMENT_KEYS = new Set(["w", "a", "s", "d", "q", "e", "shift"]);
+
+function WalkControls({
+  bounds,
+  controlsRef,
+}: {
+  bounds: Bounds | null;
+  controlsRef: React.RefObject<OrbitControlsImpl | null>;
+}) {
+  const { camera } = useThree();
+  const pressed = useRef(new Set<string>());
+
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      return (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable
+      );
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditable(event.target)) return;
+      const key = event.key.toLowerCase();
+      if (!MOVEMENT_KEYS.has(key)) return;
+      pressed.current.add(key);
+      if (key !== "shift") event.preventDefault();
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      pressed.current.delete(event.key.toLowerCase());
+    };
+
+    const clear = () => pressed.current.clear();
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls || !bounds || pressed.current.size === 0) return;
+
+    const step = Math.min(delta, 0.08);
+    const baseSpeed = Math.max(3, bounds.size.length() * 0.05);
+    const speed = baseSpeed * (pressed.current.has("shift") ? 2.4 : 1);
+    const motion = new THREE.Vector3();
+    const forward = new THREE.Vector3().subVectors(controls.target, camera.position);
+    forward.y = 0;
+
+    if (forward.lengthSq() > 1e-8) {
+      forward.normalize();
+      const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+      if (pressed.current.has("w")) motion.add(forward);
+      if (pressed.current.has("s")) motion.sub(forward);
+      if (pressed.current.has("d")) motion.add(right);
+      if (pressed.current.has("a")) motion.sub(right);
+    }
+
+    if (pressed.current.has("e")) motion.y += 1;
+    if (pressed.current.has("q")) motion.y -= 1;
+    if (motion.lengthSq() === 0) return;
+
+    motion.normalize().multiplyScalar(speed * step);
+    camera.position.add(motion);
+    controls.target.add(motion);
+
+    const margin = 1.5;
+    const min = new THREE.Vector3(
+      bounds.min.x - margin,
+      bounds.min.y + 0.4,
+      bounds.min.z - margin,
+    );
+    const max = new THREE.Vector3(
+      bounds.max.x + margin,
+      bounds.max.y + margin,
+      bounds.max.z + margin,
+    );
+    camera.position.clamp(min, max);
+    controls.target.clamp(
+      new THREE.Vector3(min.x, min.y, min.z),
+      new THREE.Vector3(max.x, max.y, max.z),
+    );
+    controls.update();
+  });
+
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Lighting                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function Lighting({ bounds }: { bounds: Bounds | null }) {
+function Lighting({ bounds, outdoor }: { bounds: Bounds | null; outdoor: boolean }) {
   const light = useRef<THREE.DirectionalLight>(null);
 
   useEffect(() => {
@@ -199,12 +318,12 @@ function Lighting({ bounds }: { bounds: Bounds | null }) {
 
   return (
     <>
-      <ambientLight intensity={0.55} />
-      <hemisphereLight args={["#fffaf0", "#b6b0a2", 0.85]} />
+      <ambientLight intensity={outdoor ? 0.95 : 0.55} />
+      <hemisphereLight args={["#fffaf0", "#b6b0a2", outdoor ? 1.15 : 0.85]} />
       <directionalLight
         ref={light}
         castShadow
-        intensity={1.45}
+        intensity={outdoor ? 2.1 : 1.45}
         color="#fff7ea"
         position={
           bounds
@@ -277,6 +396,7 @@ export default function VenueModelViewer({
   title,
   accuracyLabel,
   onExit,
+  outdoor = false,
   className,
 }: ViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -350,7 +470,7 @@ export default function VenueModelViewer({
             aria-hidden="true"
           />
           <p className="text-xs font-medium tracking-wide text-white/80">
-            {active ? `Loading interior ${Math.round(progress)}%` : "Preparing the interior"}
+            {active ? `Loading the space ${Math.round(progress)}%` : "Preparing the space"}
           </p>
         </div>
       ) : null}
@@ -363,7 +483,7 @@ export default function VenueModelViewer({
           camera={{ fov: 45, near: 0.05, far: 400, position: [0, 2.4, 9] }}
           gl={{ antialias: true, powerPreference: "high-performance", alpha: false }}
           onCreated={({ gl }) => {
-            gl.setClearColor("#121716");
+            gl.setClearColor(outdoor ? "#91a8bd" : "#121716");
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.02;
             gl.domElement.addEventListener("webglcontextlost", () => setFailed(true), {
@@ -373,8 +493,14 @@ export default function VenueModelViewer({
         >
           <Suspense fallback={null}>
             <Model url={url} onReady={onReady} onMeasure={onMeasure} />
-            <Lighting bounds={bounds} />
-            <VenueControls bounds={bounds} resetToken={resetToken} controlsRef={controlsRef} />
+            <Lighting bounds={bounds} outdoor={outdoor} />
+            <VenueControls
+              bounds={bounds}
+              resetToken={resetToken}
+              controlsRef={controlsRef}
+              outdoor={outdoor}
+            />
+            <WalkControls bounds={bounds} controlsRef={controlsRef} />
           </Suspense>
         </Canvas>
       </ModelErrorBoundary>
@@ -430,7 +556,7 @@ export default function VenueModelViewer({
         </div>
         <p className="flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[0.65rem] text-white/70">
           <Move3d className="h-3 w-3" aria-hidden="true" />
-          Drag to look, scroll to zoom, right-drag to pan
+          Drag to look · WASD to move · Q/E up and down · scroll to zoom
         </p>
       </div>
 

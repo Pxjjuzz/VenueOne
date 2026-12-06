@@ -63,6 +63,7 @@ export type VenueModelExperienceProps = {
   modelUrl: string;
   posterUrl: string | null;
   accuracyLabel: string;
+  outdoor?: boolean;
   variant?: "public" | "admin";
   className?: string;
 };
@@ -80,6 +81,7 @@ export function VenueModelExperience({
   modelUrl,
   posterUrl,
   accuracyLabel,
+  outdoor = false,
   variant = "public",
   className,
 }: VenueModelExperienceProps) {
@@ -95,6 +97,7 @@ export function VenueModelExperience({
         title={variant === "admin" ? `${venueName}, admin preview` : venueName}
         accuracyLabel={accuracyLabel}
         onExit={exit}
+        outdoor={outdoor}
         className={className}
       />
     );
@@ -103,7 +106,7 @@ export function VenueModelExperience({
   const supportingText =
     variant === "admin"
       ? "Same viewer and same asset the customer would receive."
-      : "Drag to look around, scroll to zoom, and reset the camera at any time.";
+      : "Drag to look, use WASD to walk the space, and scroll to zoom. Reset the camera at any time.";
 
   return (
     <div

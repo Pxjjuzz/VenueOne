@@ -138,11 +138,8 @@ export default async function VenueDetailPage({
   const availability = await loadMonthAvailability(venue.id, monthParam, venue.category);
   const attributes = parseVenueAttributes(venue.category, venue.attributes);
   const venueModel = await getPublishedVenueModel(venue.id);
-  // A provisional ground has no surveyed model. Keep the 3D experience for the
-  // hall listings that already have a published asset.
-  const showModel = Boolean(
-    venueModel?.storage_path && !(attributes.kind === "ground" && attributes.demo),
-  );
+  // Any venue with a published model can show it, including provisional grounds.
+  const showModel = Boolean(venueModel?.storage_path);
   const arena = attributes.kind === "ground" ? attributes : null;
   const isArena = Boolean(
     arena && (arena.categoryLabel || arena.venueType || arena.bookableSports.length > 0),
@@ -267,6 +264,7 @@ export default async function VenueDetailPage({
               modelUrl={modelPublicUrl(venueModel.storage_path)}
               posterUrl={venueModel.preview_path ? modelPublicUrl(venueModel.preview_path) : null}
               accuracyLabel={VENUE_MODEL_ACCURACY_LABELS[venueModel.accuracy]}
+              outdoor={venue.category === "ground"}
             />
           ) : null}
 
